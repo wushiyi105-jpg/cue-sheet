@@ -2,6 +2,7 @@
 
 PRODUCT = {
   "name": "Cue Sheet",
+  "scope": "local",
   "slug": "cue-sheet",
   "pkg": "cue_sheet",
   "cn": "演出提示单",
