@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}排练记录 · Cue Sheet{% endblock %}
+{% block body %}
+<div class="shell">
+  <div class="page-head"><div><span class="rule">排练记录</span><h1>每一场走台，都留在它自己的版本上</h1><p class="deck">结束的场次可回看执行、跳过和补记；进行中的场次可以继续。</p></div><a class="btn ghost" href="/app">回到今日走台</a></div>
+  <section class="panel">
+    <div class="tablewrap"><table><thead><tr><th>场次</th><th>演出</th><th>版本</th><th>开始</th><th>状态</th><th>操作</th></tr></thead><tbody>
+      {% for run in runs %}<tr><td><b>{{ run.label }}</b></td><td>{{ run.show_title }}</td><td>v{{ run.version_no }}</td><td>{{ run.started_at|dt }}</td><td><span class="status-pill {{ 'active' if run.status == 'active' else 'closed' }}">{{ '进行中' if run.status == 'active' else '已结束' }}</span></td><td><a class="text-link" href="/app/runs/{{ run.id }}">打开 →</a></td></tr>{% else %}<tr><td colspan="6">还没有排练记录。</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</div>
+{% endblock %}

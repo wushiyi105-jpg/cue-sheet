@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}演出 · Cue Sheet{% endblock %}
+{% block body %}
+<div class="shell">
+  <div class="page-head"><div><span class="rule">演出列表</span><h1>每场演出，一条清楚的版本线</h1><p class="deck">锁定版本用于走台；新改动从草稿开始，不覆盖已经结束的排练。</p></div><a class="btn" href="/app/shows/new">新建演出</a></div>
+  <div class="show-grid">
+    {% for show in shows %}
+    <a class="show-card" href="/app/shows/{{ show.id }}">
+      <span class="eyebrow">{{ show.venue or '未写场地' }}</span>
+      <h2>{{ show.title }}</h2>
+      <p>{{ show.note or '还没有备注。' }}</p>
+      <div class="show-stats"><span><b>{{ show.versions }}</b> 个版本</span><span><b>{{ show.locked }}</b> 已锁定</span><span><b>{{ show.drafts }}</b> 草稿</span></div>
+      {% if show.active_run %}<span class="status-pill active">进行中 · {{ show.active_run.label }}</span>{% else %}<span class="status-pill closed">没有进行中的走台</span>{% endif %}
+      <span class="text-link">打开演出 →</span>
+    </a>
+    {% else %}
+    <div class="empty-workbench"><h2>还没有演出</h2><p>从一场真实的校园演出或读剧会开始。</p><a class="btn" href="/app/shows/new">新建演出</a></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

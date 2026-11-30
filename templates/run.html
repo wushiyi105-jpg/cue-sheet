@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_console.html" import console %}
+{% block title %}{{ run.label }} · Cue Sheet{% endblock %}
+{% block body %}
+<div class="shell wide">
+  <div class="page-head">
+    <div><a class="backlink" href="/app">← 回到今日走台</a><span class="rule">排练记录</span><h1>{{ run.label }}</h1><p class="deck">{{ show.title }} · v{{ version.version_no }} {{ version.title }}</p></div>
+    <div class="head-actions"><a class="btn ghost" href="/app/runs">全部排练</a><a class="btn ghost" href="/app/shows/{{ show.id }}">演出与版本</a></div>
+  </div>
+  {{ console(data, error, conflict) }}
+  <section class="context-strip">
+    <div><span class="eyebrow">记录 ID</span><b class="mono">{{ run.id }}</b><span>{{ run.started_at|dt }} 开始{% if run.ended_at %} · {{ run.ended_at|dt }} 结束{% endif %}</span></div>
+    <div><span class="eyebrow">绑定版本</span><b>v{{ version.version_no }} {{ version.title }}</b><span>revision {{ version.revision }} · {{ version.status }} · 剧本 {{ version.script_revision_id or '无' }}</span></div>
+    <div><span class="eyebrow">交付</span><a href="/app/runs/{{ run.id }}.csv">走台 CSV</a> · <a href="/app/runs/{{ run.id }}.md">Markdown</a> · <a href="/app/shows/{{ show.id }}/versions/{{ version.id }}/roles">岗位提示单</a></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const runRoot = document.querySelector('.console[data-run]');
+if (runRoot) {
+  document.querySelectorAll('[data-busy]').forEach(form => form.addEventListener('submit', () => {
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = '提交中…'; }
+  }));
+  document.addEventListener('keydown', (event) => {
+    if (event.target.matches('input,textarea,select') || event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    const action = key === 'j' || key === 'enter' ? 'done' : key === 's' ? 'skip' : key === 'u' ? 'undo' : '';
+    if (action) { event.preventDefault(); runRoot.querySelector(`form input[name=action][value=${action}]`)?.closest('form')?.requestSubmit(); }
+    else if (key === 'n') { event.preventDefault(); document.getElementById('note')?.focus(); }
+  });
+}
+</script>
+{% endblock %}

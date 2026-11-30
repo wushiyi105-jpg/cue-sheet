@@ -1,8 +1,12 @@
 {% extends "base.html" %}
-{% block title %}个人主页 · {{ p.name }}{% endblock %}
+{% block title %}个人主页 · Cue Sheet{% endblock %}
 {% block body %}
-<main class="shell narrow">
-  <section class="hero small"><span class="rule">个人主页</span><h1>{{ settings.display_name }}</h1><p class="deck">本机身份。只有自己能打开这份记录与设置。</p></section>
-  <section class="pad"><label class="kv"><b>身份</b><span>{{ settings.display_name }}</span></label><label class="kv"><b>默认单位</b><span>{{ settings.unit }}</span></label><a class="btn ghost" href="/app/settings">编辑设置</a></section>
-</main>
+<div class="shell narrow">
+  <section class="hero small"><span class="rule">个人主页</span><h1>{{ settings.display_name }}</h1><p class="deck">本机身份。演出、提示单版本和排练记录只保存在这台电脑。</p></section>
+  <div class="profile-grid">
+    <section class="panel"><span class="eyebrow">默认单位</span><p>{{ settings.unit }}</p></section>
+    <section class="panel"><span class="eyebrow">模型</span><p>{{ '已保存 Key' if settings.ai.api_key_ciphertext else '未配置' }}</p><a class="text-link" href="/app/settings/ai">打开模型设置 →</a></section>
+    <section class="panel"><span class="eyebrow">下一步</span><p>从今日走台继续，或打开演出列表检查版本。</p><a class="text-link" href="/app">回到走台 →</a></section>
+  </div>
+</div>
 {% endblock %}

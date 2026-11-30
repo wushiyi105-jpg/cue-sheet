@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}旧记录 {{ rec.id }} · Cue Sheet{% endblock %}
+{% block body %}
+<div class="shell narrow">
+  <a class="backlink" href="/app/records">← 旧记录</a>
+  <div class="page-head"><div><span class="rule">只读兼容</span><h1>{{ rec.result.title if rec.result and rec.result.title else '旧记录' }}</h1><p class="deck">{{ rec.result.summary if rec.result and rec.result.summary else '' }}</p></div></div>
+  <section class="panel"><p class="mono">ID {{ rec.id }} · {{ rec.created_at|dt }}</p><pre>{{ rec.result|tojson(indent=2) }}</pre></section>
+</div>
+{% endblock %}

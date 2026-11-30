@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}v{{ version.version_no }} {{ version.title }} · {{ show.title }}{% endblock %}
+{% block body %}
+<div class="shell wide">
+  <div class="page-head">
+    <div>
+      <a class="backlink" href="/app/shows/{{ show.id }}">← {{ show.title }}</a>
+      <span class="rule">提示单版本</span>
+      <h1>v{{ version.version_no }} {{ version.title }}</h1>
+      <p class="deck">{{ version.note or '还没有版本说明。' }}</p>
+      <div class="meta-line"><span class="status-pill {{ 'active' if version.status == 'draft' else 'closed' }}">{{ '草稿 · 可编辑' if version.status == 'draft' else '已锁定 · 走台只读' }}</span><span class="mono">revision {{ version.revision }}</span><span>{{ cues|length }} 条提示</span><span>{{ roles|length }} 个岗位</span>{% if version.script_revision_id %}<span>剧本 {{ version.script_revision_id }}</span>{% endif %}</div>
+    </div>
+    <div class="head-actions">
+      <a class="btn ghost" href="/app/shows/{{ show.id }}/versions/{{ version.id }}.csv">CSV</a>
+      <a class="btn ghost" href="/app/shows/{{ show.id }}/versions/{{ version.id }}.md">Markdown</a>
+      <a class="btn ghost" href="/app/shows/{{ show.id }}/versions/{{ version.id }}/roles">岗位单</a>
+    </div>
+  </div>
+
+  {% if created %}<div class="notice">已从剧本标注生成草稿。先核对岗位、同刻和顺序，再锁定。</div>{% endif %}
+  {% if saved %}<div class="notice">草稿已保存，revision 已增加。旧页面再提交会收到 409。</div>{% endif %}
+  {% if locked %}<div class="notice good">版本已锁定。现在可以开始走台；后续修改请复制新草稿。</div>{% endif %}
+  {% if error %}<div class="alert" role="alert">{{ error }}{% if conflict %} 下面是服务器最新内容，请核对后再提交。{% endif %}</div>{% endif %}
+
+  <div class="detail-grid editor-layout">
+    <div>
+      {% if version.status == 'draft' %}
+      <form method="post" action="/app/shows/{{ show.id }}/versions/{{ version.id }}" id="cue-editor">
+        <input type="hidden" name="base_revision" value="{{ base_revision }}">
+        <section class="panel">
+          <div class="two-col">
+            <label class="field"><span>版本标题</span><input name="title" value="{{ version.title }}" maxlength="160"></label>
+            <label class="field"><span>版本说明</span><input name="version_note" value="{{ version.note }}" maxlength="500" placeholder="为什么改、改了哪一条"></label>
+          </div>
+          <div class="tablewrap editor-wrap">
+            <table class="editor-table"><thead><tr><th>顺序</th><th>编号</th><th>幕</th><th>场</th><th>动作</th><th>岗位</th><th>触发句</th><th>位置</th><th>秒</th><th>备注</th><th>操作</th></tr></thead>
+              <tbody id="cue-rows">
+              {% set rows = submitted_rows if submitted_rows else cues %}
+              {% for cue in rows %}
+              <tr class="cue-row">
+                <td><input class="num" type="number" name="sort_order" value="{{ cue.sort_order }}" min="0" step="1" aria-label="顺序"></td>
+                <td><input class="no" name="cue_no" value="{{ cue.cue_no }}" maxlength="40" aria-label="编号"></td>
+                <td><input name="act" value="{{ cue.act }}" maxlength="40" aria-label="幕"></td>
+                <td><input name="scene" value="{{ cue.scene }}" maxlength="80" aria-label="场"></td>
+                <td><input class="wide" name="action" value="{{ cue.action }}" maxlength="200" aria-label="动作"></td>
+                <td><select name="role_code" aria-label="岗位">{% for role in roles %}<option value="{{ role.code }}" {{ 'selected' if cue.role_code == role.code else '' }}>{{ role.name }} {{ role.code }}</option>{% endfor %}</select></td>
+                <td><input class="wide" name="trigger_text" value="{{ cue.trigger_text }}" maxlength="300" aria-label="触发句"></td>
+                <td><input name="location" value="{{ cue.location }}" maxlength="120" aria-label="位置"></td>
+                <td><input class="num" type="number" name="duration_sec" value="{{ cue.duration_sec if cue.duration_sec is not none else '' }}" min="0" max="3600" aria-label="时长秒"></td>
+                <td><input name="note" value="{{ cue.note }}" maxlength="300" aria-label="备注"></td>
+                <td class="row-actions"><button type="button" class="icon-btn" data-move="up" aria-label="上移">↑</button><button type="button" class="icon-btn" data-move="down" aria-label="下移">↓</button><button type="button" class="icon-btn danger" data-remove aria-label="删除这一行">×</button></td>
+              </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="editor-tools"><button type="button" class="btn ghost" id="add-row">+ 添加一条提示</button><button type="button" class="btn quiet" id="renumber">按当前行重排 10, 20, 30…</button><span class="fine">同一顺序号表示同刻发生，例如 Q08/Q09 都写 80；窄屏下提示表可横向滚动。</span></div>
+          <div class="actionline"><button class="btn" type="submit">保存草稿</button><span class="fine">保存会替换这一版的提示行，revision +1；旧页面提交返回 409。</span></div>
+        </section>
+      </form>
+      {% else %}
+      <section class="panel">
+        <div class="panel-head"><h2>锁定内容</h2><span class="eyebrow">只读 · 走台绑定此版本</span></div>
+        <div class="tablewrap"><table><thead><tr><th>顺序</th><th>编号</th><th>幕 / 场</th><th>动作</th><th>岗位</th><th>触发句</th><th>位置</th><th>秒</th><th>备注</th></tr></thead><tbody>
+          {% for cue in cues %}<tr><td>{{ cue.sort_order }}</td><td><b>{{ cue.cue_no }}</b></td><td>{{ cue.act }}{% if cue.scene %} / {{ cue.scene }}{% endif %}</td><td>{{ cue.action }}</td><td>{{ cue.role_name }}</td><td>{{ cue.trigger_text }}</td><td>{{ cue.location }}</td><td>{{ cue.duration_sec if cue.duration_sec is not none else '' }}</td><td>{{ cue.note }}</td></tr>{% endfor %}
+        </tbody></table></div>
+      </section>
+      {% endif %}
+
+      <section class="panel">
+        <div class="panel-head"><h2>校验</h2><span class="eyebrow">{{ issues|length }} 个问题</span></div>
+        {% if issues %}<ul class="issue-list">{% for issue in issues %}<li><b>{{ issue.cue_no or '整版' }}</b><span>{{ issue.message }}</span></li>{% endfor %}</ul>{% else %}<p class="ok-line">✓ 编号、岗位、幕、操作和触发句齐全；同刻顺序已保留。</p>{% endif %}
+      </section>
+    </div>
+
+    <aside class="detail-aside">
+      <section class="panel">
+        <span class="eyebrow">版本操作</span>
+        {% if version.status == 'draft' %}
+        <form method="post" action="/app/shows/{{ show.id }}/versions/{{ version.id }}/lock" onsubmit="return confirm('锁定后不能再直接编辑，确定？')">
+          <input type="hidden" name="base_revision" value="{{ base_revision }}">
+          <button class="btn" type="submit">锁定这版，准备走台</button>
+        </form>
+        <p class="fine">锁定前会再次校验；有问题会留在本页。</p>
+        {% else %}
+        <form method="post" action="/app/shows/{{ show.id }}/versions/{{ version.id }}/start">
+          <label class="field"><span>场次名称</span><input name="label" value="{{ show.title }} 走台" maxlength="160"></label>
+          <button class="btn" type="submit">开始走台</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/app/shows/{{ show.id }}/versions/{{ version.id }}/clone" class="stacked-form"><button class="btn ghost" type="submit">复制为新草稿</button></form>
+        <p class="fine">已结束的排练仍绑定当时的版本；复制后改顺序不影响旧记录。</p>
+      </section>
+
+      <section class="panel"><span class="eyebrow">岗位提示单</span>{% for role in role_stats %}<a class="role-line" href="/app/shows/{{ show.id }}/versions/{{ version.id }}/roles/{{ role.code }}"><i style="background:{{ role.color }}"></i><b>{{ role.name }}</b><span>{{ role.count }} 条 →</span></a>{% endfor %}</section>
+
+      <section class="panel"><span class="eyebrow">使用过这一版的排练</span>{% for run in runs %}<a class="run-row" href="/app/runs/{{ run.id }}"><div><b>{{ run.label }}</b><span>{{ run.started_at|dt }}</span></div><span class="status-pill {{ 'active' if run.status == 'active' else 'closed' }}">{{ '进行中' if run.status == 'active' else '已结束' }}</span></a>{% else %}<p class="empty">还没有。锁定后开始走台。</p>{% endfor %}</section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const tableBody = document.getElementById('cue-rows');
+const editor = document.getElementById('cue-editor');
+if (tableBody && editor) {
+  tableBody.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const row = button.closest('tr');
+    if (button.dataset.remove !== undefined) { row?.remove(); return; }
+    if (button.dataset.move === 'up' && row?.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+    if (button.dataset.move === 'down' && row?.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
+  });
+  document.getElementById('add-row')?.addEventListener('click', () => {
+    const row = document.createElement('tr');
+    row.className = 'cue-row';
+    row.innerHTML = `<td><input class="num" type="number" name="sort_order" value="0" min="0"></td><td><input class="no" name="cue_no" placeholder="Q13"></td><td><input name="act" placeholder="第二幕"></td><td><input name="scene" placeholder="场"></td><td><input class="wide" name="action" placeholder="操作名"></td><td><select name="role_code">{% for role in roles %}<option value="{{ role.code }}">{{ role.name }} {{ role.code }}</option>{% endfor %}</select></td><td><input class="wide" name="trigger_text" placeholder="触发句"></td><td><input name="location" placeholder="位置"></td><td><input class="num" type="number" name="duration_sec" min="0" max="3600"></td><td><input name="note"></td><td class="row-actions"><button type="button" class="icon-btn" data-move="up">↑</button><button type="button" class="icon-btn" data-move="down">↓</button><button type="button" class="icon-btn danger" data-remove>×</button></td>`;
+    tableBody.appendChild(row);
+    row.querySelector('input[name=cue_no]')?.focus();
+  });
+  document.getElementById('renumber')?.addEventListener('click', () => {
+    tableBody.querySelectorAll('tr').forEach((row, index) => { const input = row.querySelector('input[name=sort_order]'); if (input) input.value = (index + 1) * 10; });
+  });
+  editor.addEventListener('submit', () => {
+    const btn = editor.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+  });
+}
+</script>
+{% endblock %}

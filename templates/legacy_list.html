@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}旧记录 · Cue Sheet{% endblock %}
+{% block body %}
+<div class="shell narrow">
+  <div class="page-head"><div><span class="rule">兼容</span><h1>v0.1.1 旧记录</h1><p class="deck">这些是旧版单表记录，只读保留；新流程使用演出、版本和走台。</p></div><a class="btn ghost" href="/app">回到走台</a></div>
+  <section class="panel">{% for rec in records %}<a class="run-row" href="/app/records/{{ rec.id }}"><div><b>{{ rec.summary or rec.id }}</b><span>{{ rec.created_at|dt }} · {{ rec.kind }}</span></div><span class="status-pill closed">{{ rec.status }}</span></a>{% else %}<p class="empty">没有旧记录。</p>{% endfor %}</section>
+</div>
+{% endblock %}

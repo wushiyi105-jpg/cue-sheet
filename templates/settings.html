@@ -1,24 +1,16 @@
 {% extends "base.html" %}
-{% block title %}设置 · {{ p.name }}{% endblock %}
+{% block title %}设置 · Cue Sheet{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">本机设置</p>
-  <h1>先确认称呼和单位。</h1>
-  <p class="lede">这些设置只保存在本机 data/settings.json；模型 Key 单独加密，不写进这个文件的可读字段。</p>
-</section>
-<section class="grid two">
-  <article class="card">
-    <h2>工作资料</h2>
+<div class="shell narrow">
+  <div class="page-head"><div><span class="rule">本机设置</span><h1>只影响这台电脑上的显示</h1><p class="deck">单人本地版；演出、版本和走台记录都在本机数据库。</p></div></div>
+  {% if request.query_params.get('saved') %}<div class="notice good">设置已保存。</div>{% endif %}
+  <section class="panel">
     <form method="post" action="/app/settings">
-      <label>显示名<input name="display_name" value="{{ settings.display_name }}"></label>
-      <label>默认单位<input name="unit" value="{{ settings.unit }}"></label>
-      <div class="actionline"><button class="btn" type="submit">保存</button></div>
+      <label class="field"><span>显示名</span><input name="display_name" value="{{ settings.display_name }}" maxlength="40"></label>
+      <label class="field"><span>默认单位</span><input name="unit" value="{{ settings.unit }}" maxlength="20"></label>
+      <div class="actionline"><button class="btn" type="submit">保存设置</button><a class="btn ghost" href="/app/settings/ai">模型接入</a></div>
     </form>
-  </article>
-  <article class="card">
-    <div class="cardhead"><h2>模型连接</h2><a class="textlink" href="/app/settings/ai">打开模型设置</a></div>
-    <p class="muted">{% if ai.configured %}已配置 {{ ai.model }}{% if ai.verified %}，已验证{% endif %}。{% else %}尚未配置完整。{% endif %}</p>
-    <p class="muted">Key 以 Fernet 密文保存，页面只显示末四位。</p>
-  </article>
-</section>
+  </section>
+  <section class="panel"><span class="eyebrow">数据位置</span><p>数据库默认 <code>data/cue-sheet.db</code>；可用 <code>CUE_SHEET_DB</code> 覆盖。设置文件 <code>data/settings.json</code>，密钥单独保存在同目录。</p><p class="fine">旧 v0.1.1 的 records 表仍可读取，见 <a href="/app/records">旧记录</a>。</p></section>
+</div>
 {% endblock %}

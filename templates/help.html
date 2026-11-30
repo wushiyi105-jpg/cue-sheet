@@ -1,13 +1,27 @@
 {% extends "base.html" %}
-{% block title %}帮助 · {{ p.name }}{% endblock %}
+{% block title %}帮助 · Cue Sheet{% endblock %}
 {% block body %}
-<main class="shell narrow">
+<div class="shell narrow prose">
   <section class="hero small"><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1></section>
-  <section class="pad prose">
-    <h3>三步</h3><ol><li>在工作台点「填入样例」，先看一遍结果。</li><li>换成自己的真实单据；错误会指出哪一列、哪一行。</li><li>打开记录页导出 CSV 或 Markdown，带走差异单。</li></ol>
-    <h3>数据在哪</h3><p>默认在 <code>data/{{ p.repo }}.db</code>；可用环境变量改路径。导出的文件由记录页生成，不额外复制隐私字段。</p>
-    <h3>模型没接入</h3><p>AI 助手会退回本地规则建议；所有结果都能在手工表单里改完再保存。模型 Key 由使用者自己配置。</p>
-    <h3>支持</h3><p>在 GitHub 仓开 Issue，附上记录 ID 和复现输入；不要贴 Key 或隐私原文。</p>
+  <section class="panel">
+    <h2>从剧本到走台</h2>
+    <ol>
+      <li>新建演出，自动生成五个岗位。</li>
+      <li>导入带提示标注的剧本，每行一条提示。</li>
+      <li>在版本页核对编号、岗位、顺序和同刻；先保存草稿，再锁定。</li>
+      <li>锁定后开始走台；当前提示按 J 执行、S 跳过、N 补记、U 撤销。</li>
+      <li>结束后从排练记录回看，下载整版或岗位提示单。</li>
+    </ol>
+    <h2>数据在哪</h2>
+    <p>默认在 <code>data/cue-sheet.db</code>；可用 <code>CUE_SHEET_DB</code> 改路径。旧 v0.1.1 的 <code>records</code> 表保留只读。</p>
+    <h2>版本冲突</h2>
+    <p>保存草稿和走台操作都带 revision。页面过期时返回 409，不会覆盖别人刚写入的内容；刷新后重新提交即可。</p>
+    <h2>模型没接入</h2>
+    <p>AI 助手只负责抽候选，不直接写库；未配置或请求失败时，原文保留，仍可从剧本页手写导入。Key 由使用者自己配置。</p>
+    <h2>支持</h2>
+    <p>在 GitHub 仓开 Issue，附上演出、版本和场次编号；不要贴 Key 或隐私原文。</p>
+    <h2 id="project-author">作者与联系</h2>
+    <p>罗之之 · GitHub <a href="https://github.com/wushiyi105-jpg">@wushiyi105-jpg</a> · <a href="tel:+8615071889700">15071889700</a></p>
   </section>
-</main>
+</div>
 {% endblock %}

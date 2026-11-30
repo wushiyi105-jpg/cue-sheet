@@ -1,0 +1,129 @@
+{% macro console(data, error='', conflict=False) %}
+{% set run = data.run %}
+<section class="console" data-run="{{ run.id }}" data-revision="{{ run.revision }}">
+  <div class="console-head">
+    <div>
+      <span class="live-dot {{ 'done' if run.status != 'active' else '' }}"></span>
+      <span class="eyebrow">{{ data.show.title }} · {{ run.label }}</span>
+      <span class="version-pill">v{{ data.version.version_no }} {{ data.version.title }} · revision {{ data.version.revision }}</span>
+    </div>
+    <div class="console-head-right"><span class="status-pill {{ 'active' if run.status == 'active' else 'closed' }}">{{ data.status_label }}</span><a href="/app/shows/{{ data.show.id }}">演出与版本 →</a></div>
+  </div>
+
+  {% if error %}<div class="alert" role="alert">{{ error }}{% if conflict %} 页面上的版本号已更新，下面是服务器最新状态；请重新操作。{% endif %}</div>{% endif %}
+
+  {% if run.status == 'active' %}
+  <div class="console-grid">
+    <aside class="console-side prev-card">
+      <span class="eyebrow">上一条</span>
+      {% if data.previous %}
+      <div class="side-cue-no">{{ data.previous.cue_no }}</div>
+      <b>{{ data.previous.action }}</b>
+      <p>{{ data.previous.role_name }} · {{ data.previous.location or '未写位置' }}</p>
+      {% if data.previous.mark %}<span class="mark-state {{ data.previous.mark.state }}">{{ data.previous.mark.state_label }}</span>{% endif %}
+      {% else %}<p class="muted">还没有上一条。</p>{% endif %}
+    </aside>
+
+    <div class="current-card" id="current">
+      {% if data.current %}
+      <div class="current-top">
+        <span class="stage-label">现在 · {{ data.current.act }}{% if data.current.scene %} / {{ data.current.scene }}{% endif %}</span>
+        <span class="role-badge" style="--role:{{ data.current.role_code|role_color(data.roles) }}">{{ data.current.role_name }}</span>
+      </div>
+      <div class="current-no">{{ data.current.cue_no }}</div>
+      <h1 class="current-action">{{ data.current.action }}</h1>
+      <p class="current-trigger">「{{ data.current.trigger_text }}」</p>
+      <div class="current-meta">
+        <span>{{ data.current.location or '未写位置' }}</span>
+        {% if data.current.duration_sec is not none %}<span>{{ data.current.duration_sec }} 秒</span>{% endif %}
+        {% if data.current.simultaneous %}<span class="same-chip">同刻 {{ data.current.simultaneous }}</span>{% endif %}
+      </div>
+      {% if data.current.note %}<p class="cue-note">{{ data.current.note }}</p>{% endif %}
+      {% else %}
+      <span class="stage-label">本场提示已全部标记</span>
+      <h1 class="current-action">可以结束这场走台了</h1>
+      <p class="current-trigger">仍在进行中的场次会保留当前记录；结束后从排练记录回看。</p>
+      {% endif %}
+    </div>
+
+    <aside class="console-side next-card">
+      <span class="eyebrow">下一条</span>
+      {% if data.next %}
+      <div class="side-cue-no">{{ data.next.cue_no }}</div>
+      <b>{{ data.next.action }}</b>
+      <p>{{ data.next.role_name }} · {{ data.next.location or '未写位置' }}</p>
+      {% if data.next.simultaneous %}<span class="same-chip">同刻 {{ data.next.simultaneous }}</span>{% endif %}
+      {% else %}<p class="muted">没有下一条。</p>{% endif %}
+    </aside>
+  </div>
+
+  {% if data.current %}
+  <div class="action-dock" aria-label="当前提示操作">
+    <form method="post" action="/app/runs/{{ run.id }}/mark" class="inline-form" data-busy>
+      <input type="hidden" name="action" value="done"><input type="hidden" name="cue_id" value="{{ data.current.id }}"><input type="hidden" name="revision" value="{{ run.revision }}">
+      <button class="btn primary big" type="submit" accesskey="j">✓ 执行当前 <kbd>J</kbd></button>
+    </form>
+    <form method="post" action="/app/runs/{{ run.id }}/mark" class="inline-form" data-busy>
+      <input type="hidden" name="action" value="skip"><input type="hidden" name="cue_id" value="{{ data.current.id }}"><input type="hidden" name="revision" value="{{ run.revision }}">
+      <button class="btn ghost big" type="submit" accesskey="s">↷ 标记跳过 <kbd>S</kbd></button>
+    </form>
+    <form method="post" action="/app/runs/{{ run.id }}/mark" class="note-form" data-busy>
+      <input type="hidden" name="action" value="note"><input type="hidden" name="cue_id" value="{{ data.current.id }}"><input type="hidden" name="revision" value="{{ run.revision }}">
+      <label class="sr-only" for="note">补记</label>
+      <input id="note" name="note" maxlength="300" placeholder="补记一句（不推进当前提示）" autocomplete="off">
+      <button class="btn ghost" type="submit">补记 <kbd>N</kbd></button>
+    </form>
+    <form method="post" action="/app/runs/{{ run.id }}/mark" class="inline-form" data-busy>
+      <input type="hidden" name="action" value="undo"><input type="hidden" name="cue_id" value=""><input type="hidden" name="revision" value="{{ run.revision }}">
+      <button class="btn quiet" type="submit">撤销上一步 <kbd>U</kbd></button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="console-bottom">
+    <section class="progress-panel">
+      <div class="progress-line"><span style="width:{{ data.progress.percent }}%"></span></div>
+      <p><b>{{ data.progress.done }}</b> 执行 · <b>{{ data.progress.skipped }}</b> 跳过 · <b>{{ data.progress.pending }}</b> 未执行 · 共 {{ data.progress.total }} 条</p>
+      <div class="role-legend">{% for role in data.role_stats %}<span><i style="background:{{ role.color }}"></i>{{ role.name }} {{ role.count }}</span>{% endfor %}</div>
+    </section>
+    <section class="queue-panel">
+      <span class="eyebrow">接下来</span>
+      {% if data.queue %}
+      <ol class="queue">{% for cue in data.queue %}<li class="{{ 'now' if loop.first else '' }}"><b>{{ cue.cue_no }}</b><span>{{ cue.action }}</span><em>{{ cue.role_name }}</em></li>{% endfor %}</ol>
+      {% else %}<p class="muted">没有未执行的提示。</p>{% endif %}
+    </section>
+  </div>
+
+  <div class="console-foot">
+    <form method="post" action="/app/runs/{{ run.id }}/finish" class="finish-form" data-busy>
+      <input type="hidden" name="revision" value="{{ run.revision }}">
+      {% if data.progress.pending %}<label class="check"><input type="checkbox" name="allow_pending" value="1"> 保留 {{ data.progress.pending }} 条未执行并结束</label>{% endif %}
+      <button class="btn quiet" type="submit">结束这场走台</button>
+    </form>
+    <p class="fine">快捷键：J 执行 · S 跳过 · N 补记 · U 撤销。每次操作带 revision，旧页面不会静默覆盖。</p>
+  </div>
+  {% else %}
+  <section class="record-summary">
+    <div class="record-metric"><b>{{ data.progress.done }}</b><span>执行</span></div>
+    <div class="record-metric"><b>{{ data.progress.skipped }}</b><span>跳过</span></div>
+    <div class="record-metric"><b>{{ data.progress.pending }}</b><span>未执行</span></div>
+    <div class="record-metric"><b>{{ data.progress.total }}</b><span>提示总数</span></div>
+  </section>
+  <div class="record-actions">
+    <a class="btn" href="/app/runs/{{ run.id }}.csv">下载走台 CSV</a>
+    <a class="btn ghost" href="/app/runs/{{ run.id }}.md">下载走台 Markdown</a>
+    <a class="btn ghost" href="/app/shows/{{ data.show.id }}/versions/{{ data.version.id }}/roles">岗位提示单</a>
+    <a class="btn ghost" href="/app/shows/{{ data.show.id }}">回到演出</a>
+  </div>
+  <div class="tablewrap">
+    <table class="run-table"><thead><tr><th>顺序</th><th>编号</th><th>幕 / 场</th><th>操作</th><th>岗位</th><th>触发句</th><th>结果</th><th>补记</th></tr></thead>
+      <tbody>{% for cue in data.cues %}<tr class="{{ cue.mark.state if cue.mark else '' }}"><td>{{ cue.sort_order }}</td><td><b>{{ cue.cue_no }}</b></td><td>{{ cue.act }}{% if cue.scene %} / {{ cue.scene }}{% endif %}</td><td>{{ cue.action }}</td><td>{{ cue.role_name }}</td><td>{{ cue.trigger_text }}</td><td>{% if cue.mark %}<span class="mark-state {{ cue.mark.state }}">{{ cue.mark.state_label }}</span>{% else %}<span class="mark-state pending">未执行</span>{% endif %}</td><td>{{ cue.mark.note if cue.mark else '' }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <details class="timeline"><summary>操作记录（{{ data.events|length }}）</summary>
+    {% if data.events %}<ol>{% for event in data.events %}<li><time>{{ event.created_at|dt }}</time><b>{{ event.action_label }}</b>{% if event.cue_no %}<span>{{ event.cue_no }}</span>{% endif %}{% if event.note %}<em>{{ event.note }}</em>{% endif %}</li>{% endfor %}</ol>{% else %}<p class="muted">还没有操作记录。</p>{% endif %}
+  </details>
+</section>
+{% endmacro %}

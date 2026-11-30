@@ -1,26 +1,43 @@
 name: test
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.12"
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - name: pytest with JUnit
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked --group dev
+      - name: Ruff
+        run: uv run ruff check .
+      - name: Pytest + coverage
         run: |
-          set -o pipefail
-          uv run pytest -q --junitxml=pytest.xml 2>&1 | tee pytest.log
+          mkdir -p reports
+          uv run pytest --junitxml=reports/junit.xml
       - name: Test counts
         if: always()
         run: |
           python - <<'PY'
           import os
           import xml.etree.ElementTree as ET
-          root = ET.parse('pytest.xml').getroot()
+          root = ET.parse('reports/junit.xml').getroot()
           suites = [root] if root.tag == 'testsuite' else root.findall('testsuite')
           tests = sum(int(s.get('tests', 0)) for s in suites)
           failures = sum(int(s.get('failures', 0)) for s in suites)
@@ -28,21 +45,25 @@ jobs:
           skipped = sum(int(s.get('skipped', 0)) for s in suites)
           passed = tests - failures - errors - skipped
           line = f'collected={tests} passed={passed} failed={failures} errors={errors} skipped={skipped}'
-          print(line)
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as out:
-              out.write(f'### cue-sheet pytest\n\ncommit `{os.environ["GITHUB_SHA"]}`\n\n`{line}`\n\n')
-              out.write('```xml\n')
-              out.write(open('pytest.xml', encoding='utf-8').read())
-              out.write('\n```\n')
+              out.write(f'### cue-sheet · Python ${{ matrix.python-version }}\n\n')
+              out.write(f'commit `{os.environ["GITHUB_SHA"]}`\n\n`{line}`\n\n')
           PY
-      - name: JUnit log
+      - name: Migrations (fresh + legacy)
+        run: uv run python scripts/check_migrations.py
+      - name: CLI export smoke
+        run: |
+          rm -rf /tmp/cue-examples
+          uv run python -m cue_sheet export --out /tmp/cue-examples
+          test -s /tmp/cue-examples/cue-sheet-mist-v1.csv
+          test -s /tmp/cue-examples/cue-sheet-mist-v1-run.csv
+          test -s /tmp/cue-examples/cue-sheet-mist-v2.csv
+      - name: Upload reports
         if: always()
-        run: cat pytest.xml
-      - uses: actions/upload-artifact@v4
-        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: pytest-report
+          name: cue-sheet-reports-py${{ matrix.python-version }}
           path: |
-            pytest.xml
-            pytest.log
-      - run: uv run alembic upgrade head
+            reports/junit.xml
+            coverage.xml
+          if-no-files-found: warn

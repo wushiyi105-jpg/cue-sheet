@@ -1,5 +1,17 @@
 # 变更记录
 
+## 0.1.2 · 2026-11-30
+
+- 重做提示单工作台：演出 → 剧本版本 → 提示单版本 → 锁定 → 走台 → 岗位提示单，旧版「粘贴 CSV + 一次校验」仅保留只读记录。
+- 新增 `ScriptRevision`、`CueSheetVersion`、`Cue`、`RunSession`、`RunMark`、`RunEvent` 模型与 `0002` 迁移；v0.1.1 的 `records` 旧记录可升级后继续读取。
+- 新增顺序规则：重复编号、缺幕、缺操作、缺触发句、缺岗位、未知岗位；相同 `sort_order` 表示同刻。
+- 新增版本机制：草稿可改，锁定后必须克隆；`revision` 冲突返回 409；已结束走台绑定当时版本。
+- 新增走台台面：上一条 / 当前 / 下一条、执行、跳过、补记、撤销；结束可保留未执行项。
+- 新增整版 / 岗位 / 走台的 CSV 与 Markdown 导出；页面和下载共用同一份数据。
+- 新增两幕 12 条主样例（Q08/Q09 同刻）、换序草稿 v2、已结束联排、进行中走台，以及第二场 6 条读剧会。
+- 新增 `scripts/check_migrations.py`、`scripts/capture_ui.py`、Dockerfile、CI 与 Release 工作流；截图改用 Playwright + 本机 Edge。
+- 作者署名统一为罗之之；LICENSE 同步更新。
+
 ## 0.1.1 · 2026-11-29
 
 - 新增独立模型设置页 `/app/settings/ai`：OpenAI 兼容 Base URL、模型名、Key；Key 以 Fernet 密文本机保存，页面只显示末四位。

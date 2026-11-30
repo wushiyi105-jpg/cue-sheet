@@ -1,27 +1,30 @@
 # UI 证据
 
-本仓 8 张真实浏览器截图，均由 Playwright 驱动 Chrome、按 CSS 视口尺寸截取。
+本仓 11 张真实浏览器截图，均由 `scripts/capture_ui.py` 用 Playwright 驱动本机 Edge（channel=msedge）截取；没有下载额外 Chromium，也没有使用设计稿。
 
-| 文件 | 视口 | 页面 |
-| --- | --- | --- |
-| `assets/shots/cue-sheet-landing-1280.png` | 1280×900 | 落地页 |
-| `assets/shots/cue-sheet-workbench-1280.png` | 1280×900 | 工作台 |
-| `assets/shots/cue-sheet-workbench-768.png` | 768×900 | 工作台 |
-| `assets/shots/cue-sheet-workbench-390.png` | 390×900 | 工作台 |
-| `assets/shots/cue-sheet-workbench-360.png` | 360×900 | 工作台 |
-| `assets/shots/cue-sheet-result-1280.png` | 1280×900 | 结果详情 |
-| `assets/shots/cue-sheet-result-390.png` | 390×900 | 结果详情 |
-| `assets/shots/cue-sheet-settings-390.png` | 390×900 | 设置 |
+| 文件 | 视口 | 页面 | 说明 |
+| --- | --- | --- | --- |
+| `assets/shots/cue-sheet-landing-1280.png` | 1280×900 | 落地页 | 真实样例与入口 |
+| `assets/shots/cue-sheet-workbench-1280.png` | 1280×900 | 今日走台 | 当前 Q05、进度 3/1/8 |
+| `assets/shots/cue-sheet-run-live-1280.png` | 1280×900 | 走台台面 | 当前 / 上一条 / 下一条 |
+| `assets/shots/cue-sheet-version-draft-1280.png` | 1280×1728（全页） | 版本草稿 | Q06 换序到 Q05 前，11 列与保存/校验可见 |
+| `assets/shots/cue-sheet-roles-1280.png` | 1280×1296（全页） | 岗位列表 | 五岗位提示数 |
+| `assets/shots/cue-sheet-run-done-1280.png` | 1280×1324（全页） | 已结束联排 | 10 执行 / 2 跳过 |
+| `assets/shots/cue-sheet-workbench-390.png` | 390×1400 | 今日走台手机 | 单列，操作可用 |
+| `assets/shots/cue-sheet-run-live-390.png` | 390×1400 | 走台手机 | 执行 / 跳过两列，补记独占 |
+| `assets/shots/cue-sheet-version-draft-360.png` | 360×2540（全页） | 版本编辑 360 | 页面无横向溢出；提示表在容器内横向滚动 |
+| `assets/shots/cue-sheet-404-390.png` | 390×1400 | 404 | 缺对象提示 |
+| `assets/shots/cue-sheet-conflict-409-1280.png` | 1280×900 | 409 冲突 | 真实旧 revision POST 响应 |
 
 ## 已核对的交互
 
-- 工作台点「填入样例」后提交，落结果页；同一份结果供页面与 CSV / Markdown 导出。
-- 结果页保留输入回看、异常清单和导出按钮。
-- 设置页显示身份、默认单位与模型 Key 掩码；保存路径为 `data/settings.json`。
-- 360 / 390 下主按钮 48px 高，表格可横滑，正文不横向溢出。
+- `/app/runs/run-today-1130` 显示上一条 Q04、当前 Q05、下一条 Q06；进度 3 执行 / 1 跳过 / 8 未执行。
+- 版本草稿 v2 的 Q06 顺序 50 在 Q05 顺序 60 之前；v1 锁定版仍是 Q05 50、Q06 60。
+- 已结束「带妆联排 · 11/29」表格显示 Q05、Q06 为已跳过，且绑定 v1 revision 3。
+- 390 宽下执行 / 跳过并排，补记输入与按钮同一行，撤销全宽，正文不横向溢出。
+- 409 由真实 `POST /app/runs/run-today-1130/mark`（revision=5）触发，响应保存为 `assets/evidence/conflict-409.html`，再截图。
 
 ## 未覆盖
 
-- 真实用户试用、真实模型连接、弱网和手机键盘展开仍需实测。
-> **v0.1.1 证据边界**：本文件中的截图来自 v0.1.0 主布局，仅用于产品结构参考；v0.1.1 新增的模型设置页与 AI 助手页尚未重截。不要把旧截图当作 v0.1.1 的 UI 验收证据。真实模型连接和真实用户试用均未进行。
-
+- 真实用户试用、真实模型连接、弱网、手机键盘展开、真实剧场打印尺寸仍需实测。
+- 截图为 Chromium/Edge 渲染；Safari 与旧版安卓 WebView 未验证。

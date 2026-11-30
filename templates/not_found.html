@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}没有找到 · Cue Sheet{% endblock %}
+{% block body %}
+<div class="shell narrow">
+  <section class="empty-workbench">
+    <span class="rule">404</span><h1>这里没有这场演出或这条提示</h1><p>{{ message }}</p>
+    <div class="cta-row"><a class="btn" href="/app">回到今日走台</a><a class="btn ghost" href="/app/shows">演出列表</a></div>
+  </section>
+</div>
+{% endblock %}

@@ -10,3 +10,6 @@ data/settings.json
 dist/
 build/
 screenshots/
+.coverage
+coverage.xml
+reports/

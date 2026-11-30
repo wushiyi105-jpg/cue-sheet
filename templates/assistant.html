@@ -1,65 +1,36 @@
 {% extends "base.html" %}
-{% block title %}AI 助手 · {{ p.name }}{% endblock %}
+{% block title %}AI 助手 · Cue Sheet{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">AI 助手 · 只填字段，不代替提交</p>
-  <h1>让 AI 先整理，再核对提交。</h1>
-  <p class="lede">模型只从你给的原文里提字段；每条都标“待确认”，保存仍走原来的校验。没有配置模型时不会用本地规则假装 AI。</p>
-</section>
-
-<section class="grid two">
-  <article class="card">
-    <div class="cardhead"><h2>模型状态</h2><a class="textlink" href="/app/settings/ai">模型设置</a></div>
-    {% if ai.configured %}
-      <p class="status ok">已配置 · {{ ai.model }}{% if ai.verified %} · 已验证{% else %} · 待验证{% endif %}</p>
-      <p class="muted">Key：{{ ai.key_mask }}；保存不触发请求。</p>
-    {% else %}
-      <p class="status warn">尚未保存完整的 Base URL、模型名和 Key</p>
-      <p class="muted">先到模型设置保存并测试连接；也可以手动填写。</p>
-    {% endif %}
-    {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-  </article>
-
-  <article class="card">
-    <div class="cardhead"><h2>粘贴原文</h2><button class="btn ghost" type="button" id="fill-ai-sample">填入样例</button></div>
-    <form method="post" action="/app/assistant">
-      <label>原文
-        <textarea name="text" rows="9" placeholder="把订单、清单、备注或邮件原文粘在这里">{{ text }}</textarea>
-      </label>
-      <input type="hidden" name="sample" value="" id="ai-sample-value">
-      <div class="actionline">
-        <button class="btn" type="submit">提取字段</button>
-        <button class="btn ghost" type="button" id="fill-ai-blank">手动填写</button>
-      </div>
-    </form>
-  </article>
-</section>
-
-{% if proposal %}
-<section class="card">
-  <div class="cardhead"><h2>候选字段</h2><span class="pill warn">{{ proposal.summary }}</span></div>
-  <p class="muted">全部候选都需你核对；可直接回填后修改。模型不会自动保存。</p>
-  <div class="tablewrap"><table>
-    <thead><tr><th>字段</th><th>候选值</th><th>状态</th><th>来源</th></tr></thead>
-    <tbody>
-    {% for item in proposal.field_proposals %}
-      <tr><td>{{ item.label }}<br><span class="muted">{{ item.field }}</span></td><td><pre class="inline">{{ item.value }}</pre></td><td><span class="pill warn">{{ item.status }}</span></td><td>{{ item.source }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-  {% if proposal.missing %}<div class="notice warn"><b>待确认</b><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
-  <div class="actionline">
-    <a class="btn" href="/app?draft={{ draft_id }}">回填到表单核对</a>
-    <a class="btn ghost" href="/app">手动填写</a>
+<div class="shell">
+  <div class="page-head"><div><span class="rule">AI 助手 · 只给候选，不直接提交</span><h1>从剧本标注里先抽一版提示</h1><p class="deck">模型只提出编号、动作、岗位和触发句候选；导入仍走剧本页面，由你逐条核对后再生成草稿。</p></div><a class="btn ghost" href="/app/settings/ai">模型设置</a></div>
+  <div class="assistant-grid">
+    <section class="panel">
+      <form method="post" action="/app/assistant">
+        <label class="field"><span>目标演出</span><select name="show_id">{% for show in shows %}<option value="{{ show.id }}" {{ 'selected' if show.id == selected_show else '' }}>{{ show.title }}</option>{% endfor %}</select></label>
+        <label class="field"><span>带提示标注的剧本</span><textarea name="text" rows="16" required spellcheck="false" placeholder="Q01 | 第一幕 | 序 | 开场灯 | 灯光 | 场记板落下 | 舞台前区 | 3">{{ text }}</textarea></label>
+        <div class="actionline"><button class="btn" type="submit">让 AI 抽候选</button><a class="btn ghost" href="/app/shows/{{ selected_show }}/script">直接手写导入</a></div>
+      </form>
+      {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+      <div class="ai-status"><span class="status-pill {{ 'active' if ai.configured else 'closed' }}">{{ '已保存配置' if ai.configured else '未配置模型' }}</span><span>{{ ai.key_mask }}</span>{% if ai.verified %}<span class="good-text">连接已验证</span>{% else %}<span class="muted">连接未验证 / 由你自己发起</span>{% endif %}</div>
+      <p class="fine">未配置模型时仍可手写导入；模型失败会保留原文。Key 加密保存在本机，页面只显示末四位，CI 不调用第三方模型。</p>
+    </section>
+    <aside class="panel">
+      <span class="eyebrow">这次会发送什么</span>
+      <p>你粘贴的剧本文本，以及当前演出的岗位表。不会发送数据库、旧排练记录或设置文件。</p>
+      <p class="fine">模型费用由你自己的 API 账号承担。真实连接由你主动配置和测试，开发者不提供 Key。</p>
+    </aside>
   </div>
-</section>
-{% endif %}
-<script>
-const AI_SAMPLE = {{ p.sample | tojson }};
-document.getElementById('fill-ai-sample')?.addEventListener('click', () => {
-  const text = Object.entries(AI_SAMPLE).map(([k, v]) => `${k}: ${v}`).join('\n\n');
-  document.querySelector('textarea[name="text"]').value = text;
-});
-document.getElementById('fill-ai-blank')?.addEventListener('click', () => { location.href = '/app'; });
-</script>
+
+  {% if draft %}
+  <section class="panel result-panel">
+    <div class="panel-head"><h2>{{ draft.summary }}</h2><span class="status-pill active">待人工确认</span></div>
+    {% if draft.missing %}<div class="notice warn"><b>还需要补：</b>{{ draft.missing|join('；') }}</div>{% endif %}
+    <div class="tablewrap"><table><thead><tr><th>编号</th><th>幕</th><th>场</th><th>动作</th><th>岗位</th><th>触发句</th><th>位置</th><th>秒</th></tr></thead><tbody>
+      {% for cue in draft.cues %}<tr><td><b>{{ cue.cue_no }}</b></td><td>{{ cue.act }}</td><td>{{ cue.scene }}</td><td>{{ cue.action }}</td><td>{{ cue.role_code }}</td><td>{{ cue.trigger_text }}</td><td>{{ cue.location }}</td><td>{{ cue.duration_sec if cue.duration_sec is not none else '' }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="actionline"><a class="btn" href="/app/shows/{{ selected_show }}/script?draft={{ draft_id }}">把候选带到剧本导入页</a><a class="btn ghost" href="/app/assistant">重新抽一版</a></div>
+    <p class="fine">候选不会自动写库。导入页会重新解析并校验；你点「导入为提示单草稿」后才生成新版本。</p>
+  </section>
+  {% endif %}
+</div>
 {% endblock %}

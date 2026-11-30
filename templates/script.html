@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}导入剧本 · {{ show.title }}{% endblock %}
+{% block body %}
+<div class="shell">
+  <a class="backlink" href="/app/shows/{{ show.id }}">← {{ show.title }}</a>
+  <div class="page-head"><div><span class="rule">剧本与提示候选</span><h1>把标注变成可核对的提示</h1><p class="deck">每行一条：编号 | 幕 | 场 | 动作 | 岗位 | 触发句 | 位置 | 时长。导入后仍然可以改顺序和岗位。</p></div>{% if draft %}<a class="btn ghost" href="/app/assistant?draft={{ draft_id }}">回到 AI 候选</a>{% endif %}</div>
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  {% if draft %}<div class="notice">这是 AI 助手草稿，尚未写入提示单。请逐条核对下面的候选，确认后再点「导入为提示单草稿」。</div>{% endif %}
+  <div class="split-editor">
+    <section class="panel">
+      <form method="post" action="/app/shows/{{ show.id }}/script">
+        <input type="hidden" name="draft_id" value="{{ draft_id }}">
+        <div class="two-col">
+          <label class="field"><span>剧本标签</span><input name="label" value="{{ label|default('围读标注') }}" maxlength="120"></label>
+          <label class="field"><span>来源文件名 / 说明</span><input name="source_name" value="{{ source_name|default('手工粘贴') }}" maxlength="160"></label>
+        </div>
+        <label class="field"><span>带提示标注的剧本 *</span><textarea name="text" rows="20" required spellcheck="false">{{ text }}</textarea></label>
+        <div class="actionline"><button class="btn" type="submit" name="action" value="preview">预览解析</button><button class="btn ghost" type="submit" name="action" value="import">导入为提示单草稿</button><a class="btn quiet" href="/app/shows/{{ show.id }}/script?demo=1">填入样例</a></div>
+        <p class="fine">解析是确定性的：重复编号立刻拒绝；岗位名称会映射到 LX / SND / STG / HOST / SM。模型候选也必须经过这一步。</p>
+      </form>
+    </section>
+    <aside class="panel format-panel">
+      <span class="eyebrow">格式</span>
+      <h2>一行一条，管道分隔</h2>
+      <pre>Q01 | 第一幕 | 序 | 开场灯 | 灯光 | 场记板落下 | 舞台前区 | 3</pre>
+      <p>8 列：编号、幕、场、动作、岗位、触发句、位置、时长。第 9 列可写同刻组名，例如两条同时发生的提示都写「雷雨同刻」。</p>
+      <p>少于 8 列时按「编号 | 幕 | 动作 | 岗位 | 触发句 | 位置 | 时长」解析；空行和 Markdown 标题会跳过。</p>
+      <p class="fine">剧本原文会连同 SHA-256 保存，版本页可以回到来源核对。</p>
+    </aside>
+  </div>
+
+  {% if candidates %}
+  <section class="panel">
+    <div class="panel-head"><h2>候选提示（{{ candidates|length }}）</h2><span class="eyebrow">导入前预览</span></div>
+    <div class="tablewrap"><table><thead><tr><th>编号</th><th>幕</th><th>场</th><th>动作</th><th>岗位</th><th>触发句</th><th>位置</th><th>秒</th><th>顺序</th></tr></thead><tbody>
+      {% for cue in candidates %}<tr><td><b>{{ cue.cue_no }}</b></td><td>{{ cue.act }}</td><td>{{ cue.scene }}</td><td>{{ cue.action }}</td><td>{{ cue.role_code }}</td><td>{{ cue.trigger_text }}</td><td>{{ cue.location }}</td><td>{{ cue.duration_sec if cue.duration_sec is not none else '' }}</td><td>{{ cue.sort_order }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if previewed %}<p class="notice">解析通过，共 {{ candidates|length }} 条。确认无误后点上面的「导入为提示单草稿」。</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

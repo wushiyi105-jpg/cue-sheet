@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ role.name }}提示单 · {{ show.title }}{% endblock %}
+{% block body %}
+<div class="shell">
+  <a class="backlink" href="/app/shows/{{ show.id }}/versions/{{ version.id }}/roles">← 全部岗位</a>
+  <div class="page-head"><div><span class="rule">{{ role.code }} · 岗位提示单</span><h1>{{ role.name }}</h1><p class="deck">{{ show.title }} · v{{ version.version_no }} {{ version.title }} · {{ role_cues|length }} 条</p></div><div class="head-actions"><a class="btn" href="/app/shows/{{ show.id }}/versions/{{ version.id }}/roles/{{ role.code }}.csv">下载 CSV</a><a class="btn ghost" href="/app/shows/{{ show.id }}/versions/{{ version.id }}/roles/{{ role.code }}.md">下载 Markdown</a></div></div>
+  <section class="panel print-sheet" style="--role:{{ role.color }}">
+    <div class="print-head"><div><span class="eyebrow">{{ show.venue or '演出' }}</span><h2>{{ show.title }}</h2><p>{{ role.name }} · v{{ version.version_no }} {{ version.title }}</p></div><div class="print-meta"><span>{{ role_cues|length }} 条</span><span>revision {{ version.revision }}</span></div></div>
+    <div class="tablewrap"><table><thead><tr><th>顺序</th><th>编号</th><th>幕 / 场</th><th>操作</th><th>触发句</th><th>位置</th><th>秒</th><th>备注</th></tr></thead><tbody>
+      {% for cue in role_cues %}<tr><td>{{ cue.sort_order }}</td><td><b>{{ cue.cue_no }}</b></td><td>{{ cue.act }}{% if cue.scene %} / {{ cue.scene }}{% endif %}</td><td>{{ cue.action }}</td><td>{{ cue.trigger_text }}</td><td>{{ cue.location }}</td><td>{{ cue.duration_sec if cue.duration_sec is not none else '' }}</td><td>{{ cue.note }}</td></tr>{% else %}<tr><td colspan="8">本版没有这个岗位的提示。</td></tr>{% endfor %}
+    </tbody></table></div>
+    <p class="fine">触发句是提示点，不是台词全文。同刻提示在整版里保留相同顺序号。</p>
+  </section>
+</div>
+{% endblock %}

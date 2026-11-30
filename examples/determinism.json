@@ -1,0 +1,21 @@
+{
+  "show": "show-mist-harbor",
+  "versions": [
+    "ver-mist-v1",
+    "ver-mist-v2"
+  ],
+  "revision": 3,
+  "draft_revision": 2,
+  "run": "run-today-1130",
+  "files": {
+    "cue-sheet-mist-v1.csv": "e7458444ae1a3f42adba4cfe89cdd4a8afb20daf83b967a80b56008473b9bbd8",
+    "cue-sheet-mist-v1.md": "0dcf030e2e0a3214a8da4094dfbea93f7732395b97fe02f53213d302d4d2c951",
+    "cue-sheet-mist-v2.csv": "f66ee78dd8e4e287c883f147bf845565333f46bc1733b641c005e1c2fd1ad7f5",
+    "cue-sheet-mist-v2.md": "4d5e372abb83c61e1a658fe60aea4289119eb8e802bfd1ea18284aaeb1a91712",
+    "cue-sheet-mist-v1-run.csv": "a0693cd15426d4167a9addc5da7d5a1c801a9c9c39ec5c47a95eeb0417016408",
+    "cue-sheet-mist-v1-run.md": "9a64a4161974dc4f4112c67787c953abaec46b5c35e845988f316cff25d2296a",
+    "cue-sheet-roles.csv": "4a19e69a5a7ee1a8fed138a2f76291f72c50c40b817d9dc071ab8bc555999b30",
+    "cue-sheet-role-lx.csv": "051b5d830aac00d20b40b008fe50e9a47fbeab052e0d161288ef1defea0ae7c8",
+    "cue-sheet-role-lx.md": "0c29f915bb988cca79b0e1debaaab8282359dc708905c7bcb43e618631554ed4"
+  }
+}

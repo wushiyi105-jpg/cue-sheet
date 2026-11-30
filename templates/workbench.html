@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_console.html" import console %}
+{% block title %}走台 · {{ p.name }}{% endblock %}
+{% block body %}
+<div class="shell wide">
+  <div class="page-head">
+    <div>
+      <span class="rule">今日走台</span>
+      <h1>{{ show.title if show else '还没有演出' }}</h1>
+      <p class="deck">{{ show.venue if show else '' }}{% if version %} · 当前使用 v{{ version.version_no }} {{ version.title }}（{{ '已锁定' if version.status == 'locked' else '草稿' }}）{% endif %}</p>
+    </div>
+    <div class="head-actions">
+      {% if shows|length > 1 %}
+      <label class="select-label">切换演出
+        <select onchange="location.href='/app?show='+this.value">
+          {% for item in shows %}<option value="{{ item.id }}" {{ 'selected' if show and item.id == show.id else '' }}>{{ item.title }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <a class="btn ghost" href="/app/shows/{{ show.id if show else '' }}">演出与版本</a>
+      <a class="btn ghost" href="/app/shows/new">新建演出</a>
+    </div>
+  </div>
+
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+
+  {% if run_data %}
+    {{ console(run_data, error) }}
+    <section class="context-strip">
+      <div><span class="eyebrow">这场绑定</span><b>v{{ run_data.version.version_no }} {{ run_data.version.title }}</b><span class="mono">revision {{ run_data.version.revision }} · {{ run_data.version.status }}</span></div>
+      <div><span class="eyebrow">剧本来源</span><b>{{ run_data.version.script_revision_id or '未绑定剧本' }}</b><span>已结束的排练保留当时的版本，不会随新草稿改变。</span></div>
+      <div><span class="eyebrow">岗位单</span><a href="/app/shows/{{ show.id }}/versions/{{ run_data.version.id }}/roles">打开 {{ run_data.roles|length }} 个岗位的提示单 →</a></div>
+    </section>
+  {% elif version_data %}
+    <section class="empty-workbench">
+      <span class="rule">还没有进行中的走台</span>
+      <h2>v{{ version_data.version.version_no }} {{ version_data.version.title }} 已准备好</h2>
+      <p>{{ version_data.cues|length }} 条提示，{{ version_data.roles|length }} 个岗位。锁定版本后即可开始走台；也可以先打开版本页检查顺序。</p>
+      <div class="cta-row"><a class="btn" href="/app/shows/{{ show.id }}/versions/{{ version_data.version.id }}">检查提示单</a><a class="btn ghost" href="/app/shows/{{ show.id }}">看演出</a></div>
+    </section>
+  {% else %}
+    <section class="empty-workbench"><span class="rule">空</span><h2>先建一场演出</h2><p>新建演出后导入带提示标注的剧本，核对岗位和顺序，再锁定版本走台。</p><a class="btn" href="/app/shows/new">新建演出</a></section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('[data-busy]').forEach(form => {
+  form.addEventListener('submit', () => {
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = '提交中…'; }
+  });
+});
+document.addEventListener('keydown', (event) => {
+  if (event.target.matches('input,textarea,select') || event.metaKey || event.ctrlKey || event.altKey) return;
+  const run = document.querySelector('.console[data-run]');
+  if (!run) return;
+  const key = event.key.toLowerCase();
+  const action = key === 'j' || key === 'enter' ? 'done' : key === 's' ? 'skip' : key === 'u' ? 'undo' : '';
+  if (action) {
+    const form = run.querySelector(`form input[name=action][value=${action}]`)?.closest('form');
+    if (form) { event.preventDefault(); form.requestSubmit(); }
+  } else if (key === 'n') {
+    event.preventDefault();
+    document.getElementById('note')?.focus();
+  }
+});
+</script>
+{% endblock %}

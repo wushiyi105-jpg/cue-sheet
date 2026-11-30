@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}岗位提示单 · {{ show.title }}{% endblock %}
+{% block body %}
+<div class="shell">
+  <a class="backlink" href="/app/shows/{{ show.id }}/versions/{{ version.id }}">← 返回 v{{ version.version_no }} {{ version.title }}</a>
+  <div class="page-head"><div><span class="rule">岗位提示单</span><h1>{{ show.title }} · 各岗位带走自己的那一份</h1><p class="deck">同一份锁定版本，按岗位拆开；每份都保留版本号、revision 和触发句。</p></div><a class="btn ghost" href="/app/shows/{{ show.id }}/versions/{{ version.id }}.csv">整版 CSV</a></div>
+  <div class="role-grid">
+    {% for role in role_stats %}
+    <section class="role-card" style="--role:{{ role.color }}">
+      <span class="eyebrow">{{ role.code }}</span>
+      <h2>{{ role.name }}</h2>
+      <p class="role-count"><b>{{ role.count }}</b> 条提示</p>
+      <p class="fine">{{ role.cue_nos|join(' · ') if role.cue_nos else '本版没有这个岗位的提示。' }}</p>
+      <div class="role-actions"><a class="btn" href="/app/shows/{{ show.id }}/versions/{{ version.id }}/roles/{{ role.code }}">打开岗位单</a><a class="text-link" href="/app/shows/{{ show.id }}/versions/{{ version.id }}/roles/{{ role.code }}.csv">CSV</a><a class="text-link" href="/app/shows/{{ show.id }}/versions/{{ version.id }}/roles/{{ role.code }}.md">MD</a></div>
+    </section>
+    {% endfor %}
+  </div>
+  <section class="panel"><p class="fine">岗位单只包含该岗位的提示，顺序与整版一致。打印或投屏时使用浏览器打印；手机上可先下载 CSV 发给对应负责人。</p></section>
+</div>
+{% endblock %}

@@ -3,19 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}{{ p.name }}{% endblock %}</title>
+<title>{% block title %}{{ p.name }} · {{ p.cn }}{% endblock %}</title>
 <link rel="stylesheet" href="/static/app.css">
-<style>:root{--bg:{{ p.theme.bg }};--surface:{{ p.theme.surface }};--ink:{{ p.theme.ink }};--muted:{{ p.theme.muted }};--line:{{ p.theme.line }};--accent:{{ p.theme.accent }};--accent2:{{ p.theme.accent2 }};--radius:{{ p.theme.radius }};--body:{{ p.theme.font }};--display:{{ p.theme.serif }}}</style>
+<style>:root{--bg:{{ p.theme.bg }};--surface:{{ p.theme.surface }};--surface2:{{ p.theme.surface2 }};--ink:{{ p.theme.ink }};--muted:{{ p.theme.muted }};--line:{{ p.theme.line }};--accent:{{ p.theme.accent }};--accent2:{{ p.theme.accent2 }};--danger:{{ p.theme.danger }};--good:{{ p.theme.good }};--radius:{{ p.theme.radius }};--body:{{ p.theme.font }};--display:{{ p.theme.display }}}</style>
 </head>
-<body data-layout="{{ p.layout|default('split') }}">
+<body data-layout="{{ p.layout }}">
+<a class="skip" href="#main">跳到主要内容</a>
 <header class="top">
   <a class="brand" href="/"><span class="mark">{{ p.name }}</span><span class="kick">{{ p.kicker }}</span></a>
-  <nav>
-    <a href="/app">工作台</a><a href="/app/records">记录</a><a href="/app/assistant">AI 助手</a><a href="/app/settings/ai">模型设置</a><a href="/help">帮助</a>
+  <nav aria-label="主导航">
+    <a href="/app" class="{{ 'on' if request.url.path == '/app' else '' }}">走台</a>
+    <a href="/app/shows" class="{{ 'on' if request.url.path.startswith('/app/shows') else '' }}">演出</a>
+    <a href="/app/runs" class="{{ 'on' if request.url.path.startswith('/app/runs') else '' }}">排练记录</a>
+    <a href="/app/assistant" class="{{ 'on' if request.url.path == '/app/assistant' else '' }}">AI 助手</a>
+    <a href="/app/settings" class="{{ 'on' if request.url.path.startswith('/app/settings') else '' }}">设置</a>
+    <a href="/help" class="{{ 'on' if request.url.path == '/help' else '' }}">帮助</a>
   </nav>
 </header>
-{% block body %}{% endblock %}
-<footer class="foot"><span>{{ p.name }} · v0.1.1</span><span>本地单机 · 数据留在本机</span></footer>
+<main id="main">{% block body %}{% endblock %}</main>
+<footer class="foot"><span>{{ p.name }} · v{{ p.version }}</span><span>本地单机 · 数据留在本机</span><a href="/help#project-author">作者 罗之之</a></footer>
 {% block scripts %}{% endblock %}
 </body>
 </html>

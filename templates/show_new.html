@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}新建演出 · Cue Sheet{% endblock %}
+{% block body %}
+<div class="shell narrow">
+  <a class="backlink" href="/app/shows">← 演出列表</a>
+  <section class="form-card">
+    <span class="rule">新建演出</span>
+    <h1>先给这场演出一个名字</h1>
+    <p class="deck">新建后会自动带五个岗位：灯光、音响、舞台、主持、场务。下一步导入带提示标注的剧本。</p>
+    {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="/app/shows/new">
+      <label class="field"><span>演出名称 *</span><input name="title" value="{{ title|default('') }}" required maxlength="160" placeholder="例如：《雾港》校园版"></label>
+      <label class="field"><span>场地</span><input name="venue" value="{{ venue|default('') }}" maxlength="120" placeholder="例如：黑匣子剧场"></label>
+      <label class="field"><span>备注</span><textarea name="note" rows="4" maxlength="400" placeholder="演出时间、场次或需要提醒的事">{{ note|default('') }}</textarea></label>
+      <div class="actionline"><button class="btn" type="submit">建演出并去导入剧本</button><a class="btn ghost" href="/app/shows">取消</a></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

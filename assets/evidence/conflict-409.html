@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><base href="http://127.0.0.1:8765/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今日走台 · 11/30 · Cue Sheet</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>:root{--bg:#111316;--surface:#1b1e23;--surface2:#22262d;--ink:#f4efe4;--muted:#aaa69c;--line:#3a3e46;--accent:#e6ad45;--accent2:#8db8d8;--danger:#e17a63;--good:#8bc9a2;--radius:6px;--body:&#34;Segoe UI&#34;, system-ui, sans-serif;--display:Georgia, &#34;Times New Roman&#34;, serif}</style>
+</head>
+<body data-layout="console">
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="top">
+  <a class="brand" href="/"><span class="mark">Cue Sheet</span><span class="kick">舞台走台与岗位提示</span></a>
+  <nav aria-label="主导航">
+    <a href="/app" class="">走台</a>
+    <a href="/app/shows" class="">演出</a>
+    <a href="/app/runs" class="on">排练记录</a>
+    <a href="/app/assistant" class="">AI 助手</a>
+    <a href="/app/settings" class="">设置</a>
+    <a href="/help" class="">帮助</a>
+  </nav>
+</header>
+<main id="main">
+<div class="shell wide">
+  <div class="page-head">
+    <div><a class="backlink" href="/app">← 回到今日走台</a><span class="rule">排练记录</span><h1>今日走台 · 11/30</h1><p class="deck">《雾港》校园版 · v1 首演走台版</p></div>
+    <div class="head-actions"><a class="btn ghost" href="/app/runs">全部排练</a><a class="btn ghost" href="/app/shows/show-mist-harbor">演出与版本</a></div>
+  </div>
+  
+
+<section class="console" data-run="run-today-1130" data-revision="6">
+  <div class="console-head">
+    <div>
+      <span class="live-dot "></span>
+      <span class="eyebrow">《雾港》校园版 · 今日走台 · 11/30</span>
+      <span class="version-pill">v1 首演走台版 · revision 3</span>
+    </div>
+    <div class="console-head-right"><span class="status-pill active">进行中</span><a href="/app/shows/show-mist-harbor">演出与版本 →</a></div>
+  </div>
+
+  <div class="alert" role="alert">页面版本已过期，当前为 revision 6。 页面上的版本号已更新，下面是服务器最新状态；请重新操作。</div>
+
+  
+  <div class="console-grid">
+    <aside class="console-side prev-card">
+      <span class="eyebrow">上一条</span>
+      
+      <div class="side-cue-no">Q04</div>
+      <b>音乐起</b>
+      <p>音响 · 调音台</p>
+      <span class="mark-state done">已执行</span>
+      
+    </aside>
+
+    <div class="current-card" id="current">
+      
+      <div class="current-top">
+        <span class="stage-label">现在 · 第一幕 / 码头</span>
+        <span class="role-badge" style="--role:#e2a93b">灯光</span>
+      </div>
+      <div class="current-no">Q05</div>
+      <h1 class="current-action">追光</h1>
+      <p class="current-trigger">「第一句独白」</p>
+      <div class="current-meta">
+        <span>舞台中区</span>
+        <span>20 秒</span>
+        
+      </div>
+      
+      
+    </div>
+
+    <aside class="console-side next-card">
+      <span class="eyebrow">下一条</span>
+      
+      <div class="side-cue-no">Q06</div>
+      <b>换景</b>
+      <p>舞台 · 舞台后区</p>
+      
+      
+    </aside>
+  </div>
+
+  
+  <div class="action-dock" aria-label="当前提示操作">
+    <form method="post" action="/app/runs/run-today-1130/mark" class="inline-form" data-busy>
+      <input type="hidden" name="action" value="done"><input type="hidden" name="cue_id" value="cue-v1-q05"><input type="hidden" name="revision" value="6">
+      <button class="btn primary big" type="submit" accesskey="j">✓ 执行当前 <kbd>J</kbd></button>
+    </form>
+    <form method="post" action="/app/runs/run-today-1130/mark" class="inline-form" data-busy>
+      <input type="hidden" name="action" value="skip"><input type="hidden" name="cue_id" value="cue-v1-q05"><input type="hidden" name="revision" value="6">
+      <button class="btn ghost big" type="submit" accesskey="s">↷ 标记跳过 <kbd>S</kbd></button>
+    </form>
+    <form method="post" action="/app/runs/run-today-1130/mark" class="note-form" data-busy>
+      <input type="hidden" name="action" value="note"><input type="hidden" name="cue_id" value="cue-v1-q05"><input type="hidden" name="revision" value="6">
+      <label class="sr-only" for="note">补记</label>
+      <input id="note" name="note" maxlength="300" placeholder="补记一句（不推进当前提示）" autocomplete="off">
+      <button class="btn ghost" type="submit">补记 <kbd>N</kbd></button>
+    </form>
+    <form method="post" action="/app/runs/run-today-1130/mark" class="inline-form" data-busy>
+      <input type="hidden" name="action" value="undo"><input type="hidden" name="cue_id" value=""><input type="hidden" name="revision" value="6">
+      <button class="btn quiet" type="submit">撤销上一步 <kbd>U</kbd></button>
+    </form>
+  </div>
+  
+
+  <div class="console-bottom">
+    <section class="progress-panel">
+      <div class="progress-line"><span style="width:33%"></span></div>
+      <p><b>3</b> 执行 · <b>1</b> 跳过 · <b>8</b> 未执行 · 共 12 条</p>
+      <div class="role-legend"><span><i style="background:#e2a93b"></i>灯光 5</span><span><i style="background:#8fb6d9"></i>音响 4</span><span><i style="background:#c9a6d8"></i>舞台 2</span><span><i style="background:#e58c78"></i>主持 1</span><span><i style="background:#91c7a4"></i>场务 0</span></div>
+    </section>
+    <section class="queue-panel">
+      <span class="eyebrow">接下来</span>
+      
+      <ol class="queue"><li class="now"><b>Q05</b><span>追光</span><em>灯光</em></li><li class=""><b>Q06</b><span>换景</span><em>舞台</em></li><li class=""><b>Q07</b><span>雷声</span><em>音响</em></li><li class=""><b>Q08</b><span>雨声渐入</span><em>音响</em></li><li class=""><b>Q09</b><span>顶光压暗</span><em>灯光</em></li></ol>
+      
+    </section>
+  </div>
+
+  <div class="console-foot">
+    <form method="post" action="/app/runs/run-today-1130/finish" class="finish-form" data-busy>
+      <input type="hidden" name="revision" value="6">
+      <label class="check"><input type="checkbox" name="allow_pending" value="1"> 保留 8 条未执行并结束</label>
+      <button class="btn quiet" type="submit">结束这场走台</button>
+    </form>
+    <p class="fine">快捷键：J 执行 · S 跳过 · N 补记 · U 撤销。每次操作带 revision，旧页面不会静默覆盖。</p>
+  </div>
+  
+
+  <details class="timeline"><summary>操作记录（5）</summary>
+    <ol><li><time>2026-11-30 09:14</time><b>执行</b><span>Q04</span></li><li><time>2026-11-30 09:13</time><b>跳过</b><span>Q03</span><em>演员未就位，跳过</em></li><li><time>2026-11-30 09:12</time><b>执行</b><span>Q02</span></li><li><time>2026-11-30 09:11</time><b>执行</b><span>Q01</span></li><li><time>2026-11-30 09:10</time><b>开始</b><em>使用 v1 首演走台版</em></li></ol>
+  </details>
+</section>
+
+  <section class="context-strip">
+    <div><span class="eyebrow">记录 ID</span><b class="mono">run-today-1130</b><span>2026-11-30 09:10 开始</span></div>
+    <div><span class="eyebrow">绑定版本</span><b>v1 首演走台版</b><span>revision 3 · locked · 剧本 script-mist-v1</span></div>
+    <div><span class="eyebrow">交付</span><a href="/app/runs/run-today-1130.csv">走台 CSV</a> · <a href="/app/runs/run-today-1130.md">Markdown</a> · <a href="/app/shows/show-mist-harbor/versions/ver-mist-v1/roles">岗位提示单</a></div>
+  </section>
+</div>
+</main>
+<footer class="foot"><span>Cue Sheet · v0.1.2</span><span>本地单机 · 数据留在本机</span><a href="/help#project-author">作者 罗之之</a></footer>
+
+<script>
+const runRoot = document.querySelector('.console[data-run]');
+if (runRoot) {
+  document.querySelectorAll('[data-busy]').forEach(form => form.addEventListener('submit', () => {
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = '提交中…'; }
+  }));
+  document.addEventListener('keydown', (event) => {
+    if (event.target.matches('input,textarea,select') || event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    const action = key === 'j' || key === 'enter' ? 'done' : key === 's' ? 'skip' : key === 'u' ? 'undo' : '';
+    if (action) { event.preventDefault(); runRoot.querySelector(`form input[name=action][value=${action}]`)?.closest('form')?.requestSubmit(); }
+    else if (key === 'n') { event.preventDefault(); document.getElementById('note')?.focus(); }
+  });
+}
+</script>
+
+</body>
+</html>

@@ -1,210 +1,480 @@
-"""FastAPI + Jinja 页面装配。"""
+"""FastAPI + Jinja 页面装配。路由只做参数装配，业务规则在 domain/app。"""
 from __future__ import annotations
 
-import csv
-import io
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from urllib.parse import quote
 
-from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from cue_sheet.adapters.db import init_db, store
+from cue_sheet.adapters.db import init_db, seed_database, store
 from cue_sheet.adapters.model_api import OpenAICompatibleClient
-from cue_sheet.app.assistant import generate_draft
-from cue_sheet.app.service import execute
-from cue_sheet.domain.reconcile import DomainError
+from cue_sheet.app.assistant import generate_cue_draft
+from cue_sheet.app.service import (
+    dashboard,
+    role_view,
+    run_view,
+    show_cards,
+    show_detail,
+    showcase_data,
+    version_view,
+)
+from cue_sheet.domain.errors import DomainError, RevisionConflict
+from cue_sheet.domain.exports import role_csv, role_md, run_csv, run_md, version_csv, version_md
+from cue_sheet.domain.script import parse_script
+from cue_sheet.domain.sequence import normalize_cues
 from cue_sheet.iface.config import PRODUCT
 from cue_sheet.iface.settings_store import SettingsError, SettingsStore
 from cue_sheet.ports.model_client import ModelClient, ModelError
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS_PATH = ROOT / "data" / "settings.json"
-SLUG = PRODUCT.get("slug") or PRODUCT.get("repo") or "cue-sheet"
-KIND = PRODUCT.get("kind") or SLUG
-settings_store = SettingsStore(SETTINGS_PATH)
+SLUG = PRODUCT["slug"]
+settings_store = SettingsStore(SETTINGS_PATH, default_unit="条")
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
 TEMPLATES.env.globals["p"] = PRODUCT
+
+
+def _dt(value: Any) -> str:
+    if not value:
+        return ""
+    return str(value)[:16].replace("T", " ")
+
+
+TEMPLATES.env.filters["dt"] = _dt
+
+
+def _role_color(code: str, roles: list[dict[str, Any]]) -> str:
+    for role in roles or []:
+        if str(role.get("code")) == str(code):
+            return str(role.get("color") or PRODUCT["theme"]["accent"])
+    return PRODUCT["theme"]["accent"]
+
+
+TEMPLATES.env.filters["role_color"] = _role_color
 
 app = FastAPI(title=PRODUCT["name"])
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 init_db()
+seed_database()
+
+
+def page(request: Request, name: str, status_code: int = 200, **context: Any) -> HTMLResponse:
+    return TEMPLATES.TemplateResponse(request, name, {"p": PRODUCT, **context}, status_code=status_code)
+
+
+def _not_found(request: Request, message: str = "页面或对象不存在") -> HTMLResponse:
+    return page(request, "not_found.html", message=message, status_code=404)
+
+
+def _version_or_404(version_id: str) -> dict[str, Any]:
+    version = store.version(version_id)
+    if version is None:
+        raise HTTPException(status_code=404, detail="提示单版本不存在")
+    return version
+
+
+def _show_or_404(show_id: str) -> dict[str, Any]:
+    show = store.show(show_id)
+    if show is None:
+        raise HTTPException(status_code=404, detail="演出不存在")
+    return show
+
+
+def _run_or_404(run_id: str) -> dict[str, Any]:
+    run = store.run(run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="走台场次不存在")
+    return run
 
 
 def load_settings() -> dict[str, Any]:
     return settings_store.read()
 
 
-def save_settings(display_name: str, unit: str) -> None:
-    settings_store.save_profile(display_name, unit)
-
-
 def build_model_client(config: dict[str, str]) -> ModelClient:
     return OpenAICompatibleClient(
-        config["base_url"],
-        config["model"],
-        config["api_key"],
-        ROOT / "prompts" / f"{SLUG}_extract.md",
+        config["base_url"], config["model"], config["api_key"],
+        ROOT / "prompts" / "cue-sheet_extract.md",
     )
 
 
-def _save_draft(text: str) -> dict[str, Any]:
-    config = settings_store.ai_config()
-    if config is None:
-        raise SettingsError("尚未保存完整的 Base URL、模型名和 Key")
-    draft = generate_draft(text, build_model_client(config), PRODUCT["fields"], config["model"])
-    draft_id = uuid4().hex[:12]
-    store.save("assistant-draft", "draft", draft["fields"], draft, draft_id)
-    draft["draft_id"] = draft_id
-    return draft
+def _cue_rows(form: Any, roles: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    names = ["cue_no", "sort_order", "act", "scene", "action", "role_code",
+             "trigger_text", "location", "duration_sec", "note"]
+    columns = {name: form.getlist(name) for name in names}
+    count = max((len(values) for values in columns.values()), default=0)
+    rows: list[dict[str, Any]] = []
+    for index in range(count):
+        row = {name: (columns[name][index] if index < len(columns[name]) else "") for name in names}
+        if not any(str(row[name]).strip() for name in ("cue_no", "act", "action", "trigger_text", "role_code")):
+            continue
+        rows.append(row)
+    return normalize_cues(rows, roles)
 
 
-def values(request: Request) -> dict[str, str]:
-    return {name: request.query_params.get(name, "") for name in request.query_params}
+def _safe_filename(name: str, suffix: str) -> str:
+    cleaned = "".join(ch for ch in name if ch not in '\\/:*?"<>|\r\n')[:60].strip() or "cue-sheet"
+    return f"{cleaned}{suffix}"
+
+
+def _attachment(content: str, media_type: str, filename: str) -> Response:
+    return Response(
+        content=content.encode("utf-8"), media_type=media_type,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )
 
 
 @app.get("/", response_class=HTMLResponse)
 def landing(request: Request):
-    sample = execute(PRODUCT["sample"])["result"]
-    return TEMPLATES.TemplateResponse(request, "landing.html", {"sample": sample})
+    data = showcase_data()
+    return page(request, "landing.html", **data)
 
 
 @app.get("/app", response_class=HTMLResponse)
-def workbench(request: Request):
-    draft = None
-    vals = {}
-    draft_id = request.query_params.get("draft")
-    if draft_id:
-        rec = store.get(draft_id)
-        if rec and rec["kind"] == "assistant-draft":
-            draft = rec
-            vals = rec["fields"]
-    return TEMPLATES.TemplateResponse(request, "index.html", {
-        "values": vals, "records": store.list("cue-sheet", 6), "draft": draft, "error": None,
-    })
+def workbench(request: Request, show: str = "", error: str = ""):
+    data = dashboard(show or None)
+    if data.get("run"):
+        data["run_data"] = run_view(data["run"]["id"])
+    elif data.get("version"):
+        data["version_data"] = version_view(data["version"]["id"])
+    return page(request, "workbench.html", error=error, **data)
 
 
-@app.post("/app/run")
-async def run_product(request: Request):
-    form = await request.form()
-    fields = {}
-    for item in PRODUCT["fields"]:
-        name = item["name"]
-        if item.get("type") == "file":
-            upload = form.get(name)
-            if upload and getattr(upload, "filename", ""):
-                fields[name] = {"filename": upload.filename, "size": 0}
-            else:
-                fields[name] = ""
-        else:
-            fields[name] = str(form.get(name, ""))
+@app.get("/app/shows", response_class=HTMLResponse)
+def shows_page(request: Request):
+    return page(request, "shows.html", shows=show_cards())
+
+
+@app.get("/app/shows/new", response_class=HTMLResponse)
+def show_new(request: Request):
+    return page(request, "show_new.html", error="")
+
+
+@app.post("/app/shows/new")
+def show_create(request: Request, title: str = Form(""), venue: str = Form(""), note: str = Form("")):
     try:
-        data = execute(fields)
-        store.save("cue-sheet", data["status"], data["fields"], data["result"], data["id"])
+        show_id = store.create_show(title, venue, note)
     except DomainError as exc:
-        return TEMPLATES.TemplateResponse(request, "index.html", {
-            "values": fields, "records": store.list("cue-sheet", 6), "draft": None, "error": str(exc),
-        }, status_code=400)
-    return RedirectResponse(f"/app/records/{data['id']}", status_code=303)
+        return page(request, "show_new.html", error=str(exc), title=title, venue=venue, note=note, status_code=400)
+    return RedirectResponse(f"/app/shows/{show_id}?created=1", status_code=303)
 
 
-@app.get("/app/records", response_class=HTMLResponse)
-def record_list(request: Request):
-    return TEMPLATES.TemplateResponse(request, "list.html", {"records": store.list("cue-sheet", 40)})
+@app.get("/app/shows/{show_id}", response_class=HTMLResponse)
+def show_page(request: Request, show_id: str, created: int = 0):
+    data = show_detail(show_id)
+    return page(request, "show.html", created=bool(created), **data)
 
 
-@app.get("/app/records/{record_id}.md", response_class=PlainTextResponse)
-def export_md(record_id: str):
-    rec = store.get(record_id)
-    if rec is None:
-        return PlainTextResponse("记录不存在", status_code=404)
-    return PlainTextResponse(_markdown(rec), media_type="text/markdown; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{record_id}.md"'})
+@app.get("/app/shows/{show_id}/script", response_class=HTMLResponse)
+def script_page(request: Request, show_id: str, draft: str = "", demo: int = 0):
+    show = _show_or_404(show_id)
+    roles = store.roles(show_id)
+    text = ""
+    candidates: list[dict[str, Any]] = []
+    draft_id = ""
+    draft_row = None
+    if draft:
+        draft_row = store.assistant_draft(draft)
+        if draft_row:
+            draft_id = draft
+            text = str(draft_row["payload"].get("script_text") or "")
+            candidates = list(draft_row["payload"].get("cues") or [])
+    if not text:
+        scripts = store.scripts(show_id)
+        text = scripts[0]["source_text"] if scripts else PRODUCT["sample_script"]
+    if demo:
+        text = PRODUCT["sample_script"]
+    return page(request, "script.html", show=show, roles=roles, text=text, candidates=candidates,
+                draft_id=draft_id, draft=draft_row, error="")
 
 
-@app.get("/app/records/{record_id}.csv", response_class=PlainTextResponse)
-def export_csv(record_id: str):
-    rec = store.get(record_id)
-    if rec is None:
-        return PlainTextResponse("记录不存在", status_code=404)
-    content = rec["result"].get("artifact", {}).get("content", "")
-    if not content:
-        rows = [{"label": m["label"], "value": m["value"]} for m in rec["result"].get("metrics", [])]
-        out = io.StringIO()
-        w = csv.DictWriter(out, fieldnames=["label", "value"])
-        w.writeheader()
-        w.writerows(rows)
-        content = out.getvalue()
-    return PlainTextResponse(content, media_type="text/csv; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{record_id}.csv"'})
-
-
-@app.get("/app/records/{record_id}", response_class=HTMLResponse)
-def record_detail(request: Request, record_id: str):
-    rec = store.get(record_id)
-    if rec is None:
-        return PlainTextResponse("记录不存在", status_code=404)
-    return TEMPLATES.TemplateResponse(request, "record.html", {"rec": rec})
-
-
-def _markdown(rec: dict[str, Any]) -> str:
-    lines = [f"# {rec['result']['title']}", "", rec["result"]["summary"], ""]
-    for m in rec["result"].get("metrics", []):
-        lines.append(f"- **{m['label']}**：{m['value']}")
-    for section in rec["result"].get("sections", []):
-        lines += ["", f"## {section['heading']}"]
-        if section.get("type") == "table":
-            lines.append("| " + " | ".join(section["columns"]) + " |")
-            lines.append("| " + " | ".join("---" for _ in section["columns"]) + " |")
-            for row in section["rows"]:
-                lines.append("| " + " | ".join(str(v) for v in row) + " |")
-        elif section.get("type") == "list":
-            for item in section.get("items", []):
-                lines.append(f"- {item}")
-        else:
-            lines.append(section.get("text", ""))
-    return "\n".join(lines) + "\n"
-
-
-@app.get("/app/assistant")
-def assistant_page(request: Request):
-    return TEMPLATES.TemplateResponse(request, "assistant.html", {"p": PRODUCT, "ai": settings_store.ai_view(), "text": "", "proposal": None, "draft_id": "", "error": ""})
-
-
-@app.post("/app/assistant")
-def assistant_run(request: Request, text: str = Form("")):
-    ai = settings_store.ai_view()
+@app.post("/app/shows/{show_id}/script", response_class=HTMLResponse)
+async def script_import(request: Request, show_id: str):
+    show = _show_or_404(show_id)
+    roles = store.roles(show_id)
+    form = await request.form()
+    text = str(form.get("text") or "")
+    label = str(form.get("label") or "剧本导入")
+    source_name = str(form.get("source_name") or "")
+    action = str(form.get("action") or "import")
+    draft_id = str(form.get("draft_id") or "")
+    candidates: list[dict[str, Any]] = []
+    draft_row = store.assistant_draft(draft_id) if draft_id else None
     try:
-        draft = _save_draft(text)
-    except SettingsError as exc:
-        return TEMPLATES.TemplateResponse(request, "assistant.html", {"p": PRODUCT, "ai": ai, "text": text, "proposal": None, "draft_id": "", "error": str(exc)})
-    except ModelError as exc:
-        return TEMPLATES.TemplateResponse(request, "assistant.html", {"p": PRODUCT, "ai": ai, "text": text, "proposal": None, "draft_id": "", "error": exc.message})
-    return TEMPLATES.TemplateResponse(request, "assistant.html", {"p": PRODUCT, "ai": ai, "text": text, "proposal": draft, "draft_id": draft["draft_id"], "error": ""})
+        candidates = parse_script(text)
+        normalized = normalize_cues(candidates, roles)
+    except DomainError as exc:
+        return page(request, "script.html", show=show, roles=roles, text=text, candidates=candidates,
+                    draft_id=draft_id, draft=draft_row, error=str(exc), label=label,
+                    source_name=source_name, status_code=400)
+    if action == "preview":
+        return page(request, "script.html", show=show, roles=roles, text=text, candidates=normalized,
+                    draft_id=draft_id, draft=draft_row, error="", label=label, source_name=source_name,
+                    previewed=True)
+    script_id = store.add_script(show_id, label, source_name, text,
+                                 __import__("hashlib").sha256(text.encode("utf-8")).hexdigest())
+    version_id = store.create_version(show_id, script_id, f"{label} · 提示单",
+                                     normalized, note="从剧本标注导入，待人工核对岗位和顺序")
+    return RedirectResponse(f"/app/shows/{show_id}/versions/{version_id}?created=1", status_code=303)
+
+
+@app.get("/app/shows/{show_id}/versions/{version_id}.csv")
+def version_csv_download(show_id: str, version_id: str):
+    data = version_view(version_id)
+    if data["version"]["show_id"] != show_id:
+        raise HTTPException(status_code=404)
+    content = version_csv(data["version"], data["cues"], data["roles"])
+    return _attachment(content, "text/csv; charset=utf-8", _safe_filename(f"{data['show']['title']}-v{data['version']['version_no']}", ".csv"))
+
+
+@app.get("/app/shows/{show_id}/versions/{version_id}.md")
+def version_md_download(show_id: str, version_id: str):
+    data = version_view(version_id)
+    if data["version"]["show_id"] != show_id:
+        raise HTTPException(status_code=404)
+    return _attachment(version_md(data["show"], data["version"], data["cues"], data["roles"]),
+                       "text/markdown; charset=utf-8",
+                       _safe_filename(f"{data['show']['title']}-v{data['version']['version_no']}", ".md"))
+
+
+@app.get("/app/shows/{show_id}/versions/{version_id}/roles/{code}.csv")
+def role_csv_download(show_id: str, version_id: str, code: str):
+    data = role_view(version_id, code)
+    if data["version"]["show_id"] != show_id:
+        raise HTTPException(status_code=404)
+    return _attachment(role_csv(data["role"], data["role_cues"]), "text/csv; charset=utf-8",
+                       _safe_filename(f"{data['show']['title']}-{data['role']['name']}-v{data['version']['version_no']}", ".csv"))
+
+
+@app.get("/app/shows/{show_id}/versions/{version_id}/roles/{code}.md")
+def role_md_download(show_id: str, version_id: str, code: str):
+    data = role_view(version_id, code)
+    if data["version"]["show_id"] != show_id:
+        raise HTTPException(status_code=404)
+    return _attachment(role_md(data["show"], data["version"], data["role"], data["role_cues"]),
+                       "text/markdown; charset=utf-8",
+                       _safe_filename(f"{data['show']['title']}-{data['role']['name']}-v{data['version']['version_no']}", ".md"))
+
+
+@app.get("/app/runs/{run_id}.csv")
+def run_csv_download(run_id: str):
+    _run_or_404(run_id)
+    data = run_view(run_id)
+    content = run_csv(data["run"], data["cues"], data["marks"], data["roles"])
+    return _attachment(content, "text/csv; charset=utf-8", _safe_filename(data["run"]["label"], ".csv"))
+
+
+@app.get("/app/runs/{run_id}.md")
+def run_md_download(run_id: str):
+    _run_or_404(run_id)
+    data = run_view(run_id)
+    return _attachment(run_md(data["show"], data["version"], data["run"], data["cues"], data["marks"], data["roles"]),
+                       "text/markdown; charset=utf-8", _safe_filename(data["run"]["label"], ".md"))
+
+
+@app.get("/app/shows/{show_id}/versions/{version_id}", response_class=HTMLResponse)
+def version_page(request: Request, show_id: str, version_id: str, created: int = 0, saved: int = 0, locked: int = 0):
+    version = _version_or_404(version_id)
+    if version["show_id"] != show_id:
+        return _not_found(request, "版本不属于这个演出")
+    data = version_view(version_id)
+    return page(request, "version.html", created=bool(created), saved=bool(saved), locked=bool(locked),
+                error="", conflict=False, base_revision=version["revision"], **data)
+
+
+@app.post("/app/shows/{show_id}/versions/{version_id}", response_class=HTMLResponse)
+async def version_save(request: Request, show_id: str, version_id: str):
+    version = _version_or_404(version_id)
+    if version["show_id"] != show_id:
+        return _not_found(request, "版本不属于这个演出")
+    roles = store.roles(show_id)
+    form = await request.form()
+    base_revision = int(str(form.get("base_revision") or version["revision"]))
+    title = str(form.get("title") or version["title"])
+    note = str(form.get("version_note") or form.get("note") or "")
+    try:
+        rows = _cue_rows(form, roles)
+        store.save_version(version_id, title, note, rows, base_revision)
+    except RevisionConflict as exc:
+        data = version_view(version_id)
+        return page(request, "version.html", created=False, saved=False, locked=False,
+                    error=str(exc), conflict=True, base_revision=exc.current,
+                    submitted_rows=rows if "rows" in locals() else [], **data, status_code=409)
+    except DomainError as exc:
+        data = version_view(version_id)
+        return page(request, "version.html", created=False, saved=False, locked=False,
+                    error=str(exc), conflict=False, base_revision=version["revision"], **data, status_code=400)
+    return RedirectResponse(f"/app/shows/{show_id}/versions/{version_id}?saved=1", status_code=303)
+
+
+@app.post("/app/shows/{show_id}/versions/{version_id}/lock", response_class=HTMLResponse)
+def version_lock(request: Request, show_id: str, version_id: str, base_revision: int = Form(...)):
+    version = _version_or_404(version_id)
+    if version["show_id"] != show_id:
+        return _not_found(request, "版本不属于这个演出")
+    try:
+        store.lock_version(version_id, base_revision)
+    except RevisionConflict as exc:
+        data = version_view(version_id)
+        return page(request, "version.html", created=False, saved=False, locked=False,
+                    error=str(exc), conflict=True, base_revision=exc.current, **data, status_code=409)
+    except DomainError as exc:
+        data = version_view(version_id)
+        return page(request, "version.html", created=False, saved=False, locked=False,
+                    error=str(exc), conflict=False, base_revision=version["revision"], **data, status_code=400)
+    return RedirectResponse(f"/app/shows/{show_id}/versions/{version_id}?locked=1", status_code=303)
+
+
+@app.post("/app/shows/{show_id}/versions/{version_id}/clone")
+def version_clone(show_id: str, version_id: str):
+    version = _version_or_404(version_id)
+    if version["show_id"] != show_id:
+        raise HTTPException(status_code=404, detail="版本不属于这个演出")
+    try:
+        new_id = store.clone_version(version_id)
+    except DomainError as exc:
+        return RedirectResponse(f"/app/shows/{show_id}/versions/{version_id}?error={quote(str(exc))}", status_code=303)
+    return RedirectResponse(f"/app/shows/{show_id}/versions/{new_id}?created=1", status_code=303)
+
+
+@app.post("/app/shows/{show_id}/versions/{version_id}/start", response_class=HTMLResponse)
+def version_start(request: Request, show_id: str, version_id: str, label: str = Form("")):
+    version = _version_or_404(version_id)
+    if version["show_id"] != show_id:
+        raise HTTPException(status_code=404, detail="版本不属于这个演出")
+    try:
+        run_id = store.start_run(show_id, version_id, label or "走台")
+    except DomainError as exc:
+        data = version_view(version_id)
+        return page(request, "version.html", created=False, saved=False, locked=False,
+                    error=str(exc), conflict=False, base_revision=version["revision"], **data, status_code=400)
+    return RedirectResponse(f"/app/runs/{run_id}", status_code=303)
+
+
+@app.get("/app/runs", response_class=HTMLResponse)
+def runs_page(request: Request):
+    runs = store.runs()
+    enriched = []
+    for run in runs:
+        show = store.show(run["show_id"])
+        version = store.version(run["version_id"])
+        enriched.append({**run, "show_title": show["title"] if show else "", "version_no": version["version_no"] if version else ""})
+    return page(request, "runs.html", runs=enriched)
+
+
+@app.get("/app/runs/{run_id}", response_class=HTMLResponse)
+def run_page(request: Request, run_id: str, error: str = ""):
+    _run_or_404(run_id)
+    data = run_view(run_id)
+    return page(request, "run.html", error=error, data=data, conflict=False, **data)
+
+
+@app.post("/app/runs/{run_id}/mark", response_class=HTMLResponse)
+async def run_mark(request: Request, run_id: str):
+    _run_or_404(run_id)
+    form = await request.form()
+    action = str(form.get("action") or "done")
+    cue_id = str(form.get("cue_id") or "")
+    note = str(form.get("note") or "")
+    base_revision = int(str(form.get("revision") or "0"))
+    try:
+        store.mark_run(run_id, cue_id, action, note, base_revision)
+    except RevisionConflict as exc:
+        data = run_view(run_id)
+        return page(request, "run.html", error=str(exc), conflict=True, data=data, **data, status_code=409)
+    except DomainError as exc:
+        data = run_view(run_id)
+        return page(request, "run.html", error=str(exc), conflict=False, data=data, **data, status_code=400)
+    return RedirectResponse(f"/app/runs/{run_id}", status_code=303)
+
+
+@app.post("/app/runs/{run_id}/finish", response_class=HTMLResponse)
+def run_finish(request: Request, run_id: str, revision: int = Form(...), allow_pending: str = Form("")):
+    _run_or_404(run_id)
+    try:
+        store.finish_run(run_id, revision, allow_pending == "1")
+    except RevisionConflict as exc:
+        data = run_view(run_id)
+        return page(request, "run.html", error=str(exc), conflict=True, data=data, **data, status_code=409)
+    except DomainError as exc:
+        data = run_view(run_id)
+        return page(request, "run.html", error=str(exc), conflict=False, data=data, **data, status_code=400)
+    return RedirectResponse(f"/app/runs/{run_id}", status_code=303)
+
+
+@app.get("/app/shows/{show_id}/versions/{version_id}/roles", response_class=HTMLResponse)
+def roles_page(request: Request, show_id: str, version_id: str):
+    version = _version_or_404(version_id)
+    if version["show_id"] != show_id:
+        return _not_found(request, "版本不属于这个演出")
+    return page(request, "roles.html", **version_view(version_id))
+
+
+@app.get("/app/shows/{show_id}/versions/{version_id}/roles/{code}", response_class=HTMLResponse)
+def role_page(request: Request, show_id: str, version_id: str, code: str):
+    version = _version_or_404(version_id)
+    if version["show_id"] != show_id:
+        return _not_found(request, "版本不属于这个演出")
+    try:
+        return page(request, "role.html", **role_view(version_id, code))
+    except DomainError as exc:
+        return _not_found(request, str(exc))
+
+
+@app.get("/app/assistant", response_class=HTMLResponse)
+def assistant_page(request: Request, show: str = "", draft: str = ""):
+    data = store.assistant_draft(draft) if draft else None
+    selected = show or (store.shows(1)[0]["id"] if store.shows(1) else "")
+    return page(request, "assistant.html", shows=show_cards(), selected_show=selected,
+                text=str(data["payload"].get("script_text") if data else ""),
+                draft=data, draft_id=draft, error="", ai=settings_store.ai_view())
+
+
+@app.post("/app/assistant", response_class=HTMLResponse)
+def assistant_run(request: Request, text: str = Form(""), show_id: str = Form("")):
+    ai = settings_store.ai_view()
+    shows = show_cards()
+    try:
+        if not show_id:
+            raise DomainError("先选择一个演出")
+        _show_or_404(show_id)
+        config = settings_store.ai_config()
+        if config is None:
+            raise SettingsError("尚未保存完整的 Base URL、模型名和 Key")
+        draft = generate_cue_draft(text, build_model_client(config), config["model"])
+        payload = {**draft, "show_id": show_id, "model": config["model"]}
+        draft_id = store.add_assistant_draft(show_id, payload)
+    except (SettingsError, ModelError, DomainError) as exc:
+        message = exc.message if isinstance(exc, ModelError) else str(exc)
+        return page(request, "assistant.html", shows=shows, selected_show=show_id, text=text,
+                    draft=None, draft_id="", error=message, ai=ai, status_code=400)
+    return page(request, "assistant.html", shows=shows, selected_show=show_id, text=text,
+                draft=payload, draft_id=draft_id, error="", ai=ai)
 
 
 @app.get("/app/me", response_class=HTMLResponse)
 def me(request: Request):
-    return TEMPLATES.TemplateResponse(request, "me.html", {"settings": load_settings()})
+    return page(request, "me.html", settings=load_settings())
 
 
-@app.get("/app/settings")
+@app.get("/app/settings", response_class=HTMLResponse)
 def settings_page(request: Request):
-    return TEMPLATES.TemplateResponse(request, "settings.html", {"p": PRODUCT, "settings": load_settings(), "ai": settings_store.ai_view()})
+    return page(request, "settings.html", settings=load_settings(), ai=settings_store.ai_view())
 
 
 @app.post("/app/settings")
-def save_profile(display_name: str = Form("本机用户"), unit: str = Form("件")):
-    save_settings(display_name, unit)
-    return RedirectResponse("/app/settings", status_code=303)
+def save_profile(display_name: str = Form("本机用户"), unit: str = Form("条")):
+    settings_store.save_profile(display_name, unit)
+    return RedirectResponse("/app/settings?saved=1", status_code=303)
 
 
-@app.get("/app/settings/ai")
+@app.get("/app/settings/ai", response_class=HTMLResponse)
 def ai_settings_page(request: Request, saved: int = 0):
-    return TEMPLATES.TemplateResponse(request, "settings_ai.html", {"p": PRODUCT, "ai": settings_store.ai_view(), "error": "", "saved": bool(saved)})
+    return page(request, "settings_ai.html", ai=settings_store.ai_view(), error="", saved=bool(saved))
 
 
 @app.post("/app/settings/ai")
@@ -213,17 +483,18 @@ def save_ai(base_url: str = Form(""), model: str = Form(""), api_key: str = Form
     return RedirectResponse("/app/settings/ai?saved=1", status_code=303)
 
 
-@app.post("/app/settings/ai/test")
+@app.post("/app/settings/ai/test", response_class=HTMLResponse)
 def test_ai(request: Request):
     config = settings_store.ai_config()
     if config is None:
-        return TEMPLATES.TemplateResponse(request, "settings_ai.html", {"p": PRODUCT, "ai": settings_store.ai_view(), "error": "先保存 Base URL、模型名和 Key，再测试", "saved": False})
+        return page(request, "settings_ai.html", ai=settings_store.ai_view(),
+                    error="先保存 Base URL、模型名和 Key，再测试", saved=False, status_code=400)
     try:
         build_model_client(config).test_connection()
     except (ModelError, SettingsError) as exc:
         message = exc.message if isinstance(exc, ModelError) else str(exc)
         settings_store.mark_test(False, message)
-        return TEMPLATES.TemplateResponse(request, "settings_ai.html", {"p": PRODUCT, "ai": settings_store.ai_view(), "error": message, "saved": False})
+        return page(request, "settings_ai.html", ai=settings_store.ai_view(), error=message, saved=False, status_code=400)
     settings_store.mark_test(True)
     return RedirectResponse("/app/settings/ai?saved=1", status_code=303)
 
@@ -234,6 +505,35 @@ def delete_ai_key():
     return RedirectResponse("/app/settings/ai?saved=1", status_code=303)
 
 
+@app.get("/app/records", response_class=HTMLResponse)
+def legacy_list(request: Request):
+    return page(request, "legacy_list.html", records=store.legacy_records())
+
+
+@app.get("/app/records/{record_id}", response_class=HTMLResponse)
+def legacy_detail(request: Request, record_id: str):
+    record = store.legacy_record(record_id)
+    if record is None:
+        return _not_found(request, "旧记录不存在")
+    return page(request, "legacy_record.html", rec=record)
+
+
 @app.get("/help", response_class=HTMLResponse)
 def help_page(request: Request):
-    return TEMPLATES.TemplateResponse(request, "help.html", {})
+    return page(request, "help.html")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "version": PRODUCT["version"], "shows": len(store.shows()),
+            "active_runs": sum(1 for run in store.runs(limit=1000) if run["status"] == "active")}
+
+
+@app.exception_handler(404)
+async def not_found_handler(request: Request, exc: HTTPException):
+    return _not_found(request, str(exc.detail) if exc.detail else "页面不存在")
+
+
+@app.exception_handler(500)
+async def server_error_handler(request: Request, exc: Exception):
+    return page(request, "error.html", message="服务暂时出错；数据没有被写入。请刷新或查看帮助页。", status_code=500)
