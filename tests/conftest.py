@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 os.environ["CUE_SHEET_DB"] = str(Path(tempfile.mkdtemp(prefix="cue-sheet-test-")) / "test.db")
+os.environ["CUE_SHEET_SETTINGS"] = str(Path(tempfile.mkdtemp(prefix="cue-sheet-settings-")) / "settings.json")
 
 from cue_sheet.adapters import db as dbmod  # noqa: E402
 

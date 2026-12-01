@@ -1,0 +1,94 @@
+{
+  "product": "Cue Sheet",
+  "version": "v0.1.3",
+  "generated_at": "2026-12-02T00:43:16+0800",
+  "browser": {
+    "engine": "Chromium",
+    "channel": "msedge",
+    "version": "158.0.4370.45",
+    "headless": true
+  },
+  "server": "http://127.0.0.1:8147",
+  "device_note": "1280×900 桌面与 390×844/DPR 2 手机均为 Playwright CSS 视口模拟，不是手机真机。",
+  "runtime": {
+    "db": "data\\ui-v013\\cue-sheet-v013.db",
+    "settings": "data\\ui-v013\\settings.json"
+  },
+  "checks": {
+    "desktop_initial": {
+      "footer_has_v013": true,
+      "notice_absent": true,
+      "display_name": "本机用户",
+      "unit": "条",
+      "no_horizontal_overflow": true
+    },
+    "desktop_saved": {
+      "url": "http://127.0.0.1:8147/app/settings?saved=1",
+      "notice": "设置已保存。",
+      "display_name": "罗师傅",
+      "unit": "条",
+      "settings_file": {
+        "display_name": "罗师傅",
+        "unit": "条"
+      },
+      "no_horizontal_overflow": true
+    },
+    "desktop_refreshed": {
+      "notice_absent": true,
+      "display_name": "罗师傅",
+      "unit": "条",
+      "no_horizontal_overflow": true
+    },
+    "mobile_saved": {
+      "url": "http://127.0.0.1:8147/app/settings?saved=1",
+      "notice": "设置已保存。",
+      "display_name": "罗师傅手机",
+      "unit": "条",
+      "settings_file": {
+        "display_name": "罗师傅手机",
+        "unit": "条"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "dpr": 2,
+      "no_horizontal_overflow": true,
+      "initial_no_horizontal_overflow": true
+    }
+  },
+  "shots": [
+    {
+      "name": "cue-sheet-v0.1.3-settings-1280-initial.png",
+      "bytes": 93058,
+      "sha256": "8c0d0ae3f0beabbdaed573cb3bf1f793459dd252835ca2ff74832db28b810830",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "name": "cue-sheet-v0.1.3-settings-1280-saved.png",
+      "bytes": 97915,
+      "sha256": "de60d5f5a739d43ef8d1d50873638eda2173f36e377571c3789aa69d87d4a325",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "name": "cue-sheet-v0.1.3-settings-1280-refreshed.png",
+      "bytes": 92991,
+      "sha256": "422ac488166bbf42017164e909d1b998b7a779173bc3dd9b1a85d1e2645929dc",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "name": "cue-sheet-v0.1.3-settings-390-saved.png",
+      "bytes": 177116,
+      "sha256": "c03cc63de51fc3545d8fefcbd178b75891aeed35378b95346f8df3bce3b87637",
+      "width": 780,
+      "height": 1688
+    }
+  ],
+  "summary": {
+    "groups": 4,
+    "shots": 4
+  }
+}

@@ -188,3 +188,30 @@ def test_create_show_seeds_roles():
     assert response.status_code == 303
     show_id = response.headers["location"].split("/app/shows/")[1].split("?")[0]
     assert len(store.roles(show_id)) == 5
+
+
+def test_settings_save_banner_and_refresh(tmp_path, monkeypatch):
+    from cue_sheet.iface import web
+    from cue_sheet.iface.settings_store import SettingsStore
+
+    store = SettingsStore(tmp_path / "settings.json", default_unit="条")
+    monkeypatch.setattr(web, "settings_store", store)
+    c = TestClient(web.app)
+    response = c.post(
+        "/app/settings",
+        data={"display_name": "罗师傅", "unit": "条"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == "/app/settings?saved=1"
+
+    saved = c.get("/app/settings?saved=1")
+    assert 'role="status"' in saved.text
+    assert "设置已保存。" in saved.text
+    assert 'value="罗师傅"' in saved.text
+    assert 'value="条"' in saved.text
+
+    refreshed = c.get("/app/settings")
+    assert "设置已保存。" not in refreshed.text
+    assert 'value="罗师傅"' in refreshed.text
+    assert 'value="条"' in refreshed.text

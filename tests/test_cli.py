@@ -11,7 +11,7 @@ def test_demo_and_doctor():
     assert "Q05" in demo.output
     doctor = runner.invoke(app, ["doctor"])
     assert doctor.exit_code == 0, doctor.output
-    assert "version: 0.1.2" in doctor.output
+    assert "version: 0.1.3" in doctor.output
 
 
 def test_export_creates_real_files(tmp_path):

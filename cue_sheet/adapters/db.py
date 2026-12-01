@@ -654,7 +654,7 @@ Q12 | 第二幕 | 谢幕 | 散场灯 | 灯光 | 幕落 | 观众席 | 3
                                version_no=1, title="首演走台版", status="locked", revision=3,
                                note="11 月 29 日带妆联排使用的锁定版本。", locked_at=_utcnow()))
         db.flush()
-        cues = [
+        cues: list[tuple[str, int, str, str, str, str, str, str, int, str]] = [
             ("Q01", 10, "第一幕", "序", "开场灯", "LX", "场记板落下", "舞台前区", 3, ""),
             ("Q02", 20, "第一幕", "序", "主持人登场", "HOST", "开场灯亮", "上场口", 5, ""),
             ("Q03", 30, "第一幕", "雾起", "主角上场", "STG", "主持人报幕结束", "上场口", 4, ""),
@@ -668,22 +668,22 @@ Q12 | 第二幕 | 谢幕 | 散场灯 | 灯光 | 幕落 | 观众席 | 3
             ("Q11", 100, "第二幕", "谢幕", "谢幕音乐", "SND", "演员鞠躬", "调音台", 30, ""),
             ("Q12", 110, "第二幕", "谢幕", "散场灯", "LX", "幕落", "观众席", 3, ""),
         ]
-        for no, order, act, scene, action, role, trigger, location, duration, note in cues:
+        for no, order, act, scene, action, cue_role, trigger, location, duration, note in cues:
             db.add(Cue(id=f"cue-v1-{no.lower()}", version_id="ver-mist-v1", cue_no=no, sort_order=order,
-                       act=act, scene=scene, action=action, role_code=role, trigger_text=trigger,
+                       act=act, scene=scene, action=action, role_code=cue_role, trigger_text=trigger,
                        location=location, duration_sec=duration, note=note))
         db.add(CueSheetVersion(id="ver-mist-v2", show_id=show_id, script_revision_id="script-mist-v1",
                                version_no=2, title="换景前置草稿", status="draft", revision=2,
                                note="把 Q06 换景提到 Q05 追光之前；尚未锁定，不影响已结束的联排。",
                                based_on_id="ver-mist-v1"))
         db.flush()
-        for no, order, act, scene, action, role, trigger, location, duration, note in cues:
+        for no, order, act, scene, action, cue_role, trigger, location, duration, note in cues:
             if no == "Q05":
                 order = 60
             elif no == "Q06":
                 order = 50
             db.add(Cue(id=f"cue-v2-{no.lower()}", version_id="ver-mist-v2", cue_no=no, sort_order=order,
-                       act=act, scene=scene, action=action, role_code=role, trigger_text=trigger,
+                       act=act, scene=scene, action=action, role_code=cue_role, trigger_text=trigger,
                        location=location, duration_sec=duration, note=note))
         db.add(RunSession(id="run-dress-1129", show_id=show_id, version_id="ver-mist-v1",
                           label="带妆联排 · 11/29", status="completed", cursor=12, revision=13,
@@ -741,7 +741,7 @@ N06 | 第二幕 | 谢幕 | 散场灯 | 灯光 | 幕落 | 观众席 | 3
                                version_no=1, title="读剧会提示单", status="locked", revision=1,
                                note="读剧会锁定版。", locked_at=_utcnow()))
         db.flush()
-        cues2 = [
+        cues2: list[tuple[str, int, str, str, str, str, str, str, int]] = [
             ("N01", 10, "第一幕", "开场", "开场灯", "LX", "场记板落下", "黑匣子中央", 3),
             ("N02", 20, "第一幕", "读剧", "读剧人上场", "STG", "主持人报幕", "上场口", 4),
             ("N03", 30, "第一幕", "读剧", "环境声", "SND", "读剧人坐下", "调音台", 10),
@@ -749,7 +749,7 @@ N06 | 第二幕 | 谢幕 | 散场灯 | 灯光 | 幕落 | 观众席 | 3
             ("N05", 50, "第二幕", "谢幕", "谢幕音乐", "SND", "演员鞠躬", "调音台", 20),
             ("N06", 60, "第二幕", "谢幕", "散场灯", "LX", "幕落", "观众席", 3),
         ]
-        for no, order, act, scene, action, role, trigger, location, duration in cues2:
+        for no, order, act, scene, action, cue_role, trigger, location, duration in cues2:
             db.add(Cue(id=f"cue-night-{no.lower()}", version_id="ver-night-v1", cue_no=no, sort_order=order,
-                       act=act, scene=scene, action=action, role_code=role, trigger_text=trigger,
+                       act=act, scene=scene, action=action, role_code=cue_role, trigger_text=trigger,
                        location=location, duration_sec=duration))

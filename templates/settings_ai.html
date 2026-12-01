@@ -4,7 +4,7 @@
 <div class="shell narrow">
   <a class="backlink" href="/app/settings">← 设置</a>
   <div class="page-head"><div><span class="rule">模型接入</span><h1>用你自己的 API Key</h1><p class="deck">支持 OpenAI 兼容的 Chat Completions。保存配置不会请求模型；只有你点「测试连接」或执行助手任务时才会使用。</p></div></div>
-  {% if saved %}<div class="notice good">配置已保存。状态为「已保存」，不等于已验证。</div>{% endif %}
+  {% if saved %}<div class="notice good" role="status">配置已保存。状态为「已保存」，不等于已验证。</div>{% endif %}
   {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
   <div class="split-editor">
     <section class="panel">

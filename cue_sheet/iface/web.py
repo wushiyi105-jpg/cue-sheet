@@ -1,6 +1,7 @@
 """FastAPI + Jinja 页面装配。路由只做参数装配，业务规则在 domain/app。"""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -31,7 +32,7 @@ from cue_sheet.iface.settings_store import SettingsError, SettingsStore
 from cue_sheet.ports.model_client import ModelClient, ModelError
 
 ROOT = Path(__file__).resolve().parents[2]
-SETTINGS_PATH = ROOT / "data" / "settings.json"
+SETTINGS_PATH = Path(os.getenv("CUE_SHEET_SETTINGS", str(ROOT / "data" / "settings.json")))
 SLUG = PRODUCT["slug"]
 settings_store = SettingsStore(SETTINGS_PATH, default_unit="条")
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))

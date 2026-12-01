@@ -27,6 +27,8 @@ jobs:
         run: uv sync --locked --group dev
       - name: Ruff
         run: uv run ruff check .
+      - name: Package mypy
+        run: uv run mypy cue_sheet
       - name: Pytest + coverage
         run: |
           mkdir -p reports

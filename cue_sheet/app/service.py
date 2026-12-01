@@ -154,8 +154,12 @@ def run_view(run_id: str) -> dict[str, Any]:
     events = store.events(run_id, 24)
     event_rows = []
     for event in events:
-        cue = next((c for c in cues if c["id"] == event["cue_id"]), None)
-        event_rows.append({**event, "cue_no": cue["cue_no"] if cue else "",
+        event_cue: dict[str, Any] | None = None
+        for candidate in cues:
+            if candidate["id"] == event["cue_id"]:
+                event_cue = candidate
+                break
+        event_rows.append({**event, "cue_no": event_cue["cue_no"] if event_cue else "",
                            "action_label": {"start": "开始", "done": "执行", "skip": "跳过",
                                             "note": "补记", "finish": "结束"}.get(event["action"], event["action"])})
     progress = _progress(cues, marks)

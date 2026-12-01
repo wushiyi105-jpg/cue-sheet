@@ -1,12 +1,14 @@
 """产品配置：文案、样例和主题。"""
 from __future__ import annotations
 
-PRODUCT = {
+from typing import Any
+
+PRODUCT: dict[str, Any] = {
     "name": "Cue Sheet",
     "scope": "local",
     "slug": "cue-sheet",
     "pkg": "cue_sheet",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "cn": "演出提示单",
     "kicker": "舞台走台与岗位提示",
     "headline": "下一声灯，下一句台词，谁按。",

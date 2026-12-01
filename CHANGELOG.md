@@ -1,5 +1,14 @@
 # 变更记录
 
+## 0.1.3 · 2026-12-02
+
+- 包级 mypy 修到 0 问题并加入 dev 依赖与 CI：`uv run mypy cue_sheet` 检查 23 个源文件。
+- 设置页保存提示补 `role="status"`，新增 `test_settings_save_banner_and_refresh`：`POST /app/settings` 303 到 `?saved=1`，桌面/手机均显示「设置已保存。」，去掉查询串刷新后提示消失且显示名/单位保留。
+- 设置文件支持 `CUE_SHEET_SETTINGS` 覆盖，测试与截图使用隔离设置，不再写真实 `data/settings.json`。
+- 新增 `scripts/capture_settings_v013.py`：真实启动 uvicorn，Playwright 1.65.2 + Edge 158 headless 生成 4 张设置页截图和 `assets/evidence/cue-sheet-v0.1.3-settings-ui.json`，4 组检查全 true。
+- 主流程 11 张截图按 v0.1.3 重拍，页脚版本一致；共 15 张截图。
+- 版本升到 `0.1.3`，`/health` 与页脚同步。
+
 ## 0.1.2 · 2026-11-30
 
 - 重做提示单工作台：演出 → 剧本版本 → 提示单版本 → 锁定 → 走台 → 岗位提示单，旧版「粘贴 CSV + 一次校验」仅保留只读记录。

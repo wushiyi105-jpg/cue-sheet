@@ -1,6 +1,6 @@
 # UI 证据
 
-本仓 11 张真实浏览器截图，均由 `scripts/capture_ui.py` 用 Playwright 驱动本机 Edge（channel=msedge）截取；没有下载额外 Chromium，也没有使用设计稿。
+本仓 15 张真实浏览器截图（11 张主流程 + 4 张 v0.1.3 设置页），主流程由 `scripts/capture_ui.py`、设置页由 `scripts/capture_settings_v013.py` 用 Playwright 驱动本机 Edge（channel=msedge）截取；没有下载额外 Chromium，也没有使用设计稿。
 
 | 文件 | 视口 | 页面 | 说明 |
 | --- | --- | --- | --- |
@@ -15,6 +15,10 @@
 | `assets/shots/cue-sheet-version-draft-360.png` | 360×2540（全页） | 版本编辑 360 | 页面无横向溢出；提示表在容器内横向滚动 |
 | `assets/shots/cue-sheet-404-390.png` | 390×1400 | 404 | 缺对象提示 |
 | `assets/shots/cue-sheet-conflict-409-1280.png` | 1280×900 | 409 冲突 | 真实旧 revision POST 响应 |
+| `assets/shots/cue-sheet-v0.1.3-settings-1280-initial.png` | 1280×900 | 设置页初始 | 页脚 v0.1.3，无保存提示，初始值 `本机用户/条` |
+| `assets/shots/cue-sheet-v0.1.3-settings-1280-saved.png` | 1280×900 | 设置页保存后 | 303 到 `?saved=1`，`role="status"` 显示「设置已保存。」，值 `罗师傅/条` |
+| `assets/shots/cue-sheet-v0.1.3-settings-1280-refreshed.png` | 1280×900 | 设置页刷新后 | 去掉查询串刷新，提示消失，值仍为 `罗师傅/条` |
+| `assets/shots/cue-sheet-v0.1.3-settings-390-saved.png` | 780×1688（390×844，DPR 2） | 手机设置页保存后 | 显示保存提示，值 `罗师傅手机/条`，无横向溢出 |
 
 ## 已核对的交互
 
@@ -23,6 +27,7 @@
 - 已结束「带妆联排 · 11/29」表格显示 Q05、Q06 为已跳过，且绑定 v1 revision 3。
 - 390 宽下执行 / 跳过并排，补记输入与按钮同一行，撤销全宽，正文不横向溢出。
 - 409 由真实 `POST /app/runs/run-today-1130/mark`（revision=5）触发，响应保存为 `assets/evidence/conflict-409.html`，再截图。
+- 设置页 `POST /app/settings` 返回 303 到 `/app/settings?saved=1`；桌面 1280 与手机 390/DPR 2 保存后均显示 `role="status"` 的「设置已保存。」，去掉查询串刷新后提示消失、显示名和单位保留；4 组检查的 `no_horizontal_overflow` 全 true，机器可读记录见 `assets/evidence/cue-sheet-v0.1.3-settings-ui.json`。
 
 ## 未覆盖
 

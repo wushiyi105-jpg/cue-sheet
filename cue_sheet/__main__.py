@@ -64,7 +64,8 @@ def export(out: Path = typer.Option(Path("examples"), "--out", "-o", help="输�
     version2 = store.version("ver-mist-v2")
     run = store.run("run-today-1130")
     if not (show and version and version2 and run):
-        raise typer.Exit("种子数据缺失")
+        typer.echo("种子数据缺失", err=True)
+        raise typer.Exit(code=1)
     view = version_view(version["id"])
     view2 = version_view(version2["id"])
     run_data = run_view(run["id"])

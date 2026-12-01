@@ -24,7 +24,7 @@ uv run python -m cue_sheet demo
 uv run python -m cue_sheet web --port 8000
 ```
 
-打开 `http://127.0.0.1:8000`。数据库默认 `data/cue-sheet.db`，可用 `CUE_SHEET_DB` 覆盖；模型 Key 的 Fernet 密钥可用 `CUE_SHEET_SECRET` 固定。
+打开 `http://127.0.0.1:8000`。数据库默认 `data/cue-sheet.db`，可用 `CUE_SHEET_DB` 覆盖；设置文件默认 `data/settings.json`，可用 `CUE_SHEET_SETTINGS` 覆盖；模型 Key 的 Fernet 密钥可用 `CUE_SHEET_SECRET` 固定。
 
 ```powershell
 uv run python -m cue_sheet export --out examples   # 生成可复核 CSV / Markdown
@@ -82,8 +82,8 @@ uv run python scripts/check_migrations.py
 FastAPI + Jinja + SQLite + SQLAlchemy + Alembic + Pydantic + Typer，Python ≥3.10。分层 `domain/`、`app/`、`ports/`、`adapters/`、`iface/`；Web 与 CLI 共用同一套导出函数。
 
 - 迁移：`0001` 旧 `records` 表，`0002` 提示单工作台；`scripts/check_migrations.py` 同时验证空库与 v0.1.1 旧库升级，旧记录保留。
-- 测试：36 个离线用例，覆盖解析、顺序、同刻、锁定、克隆、走台执行 / 跳过 / 补记 / 撤销、409、结束保留未执行、CSV / Markdown、AI 候选、模型 HTTP 适配、CLI 导出和设置加密。
-- CI：`.github/workflows/test.yml` 在 Python 3.10 / 3.12 上跑 ruff、pytest、迁移检查和 CLI 导出。
+- 测试：37 个离线用例，覆盖解析、顺序、同刻、锁定、克隆、走台执行 / 跳过 / 补记 / 撤销、409、结束保留未执行、CSV / Markdown、AI 候选、模型 HTTP 适配、CLI 导出、设置加密和设置页保存/刷新。
+- CI：`.github/workflows/test.yml` 在 Python 3.10 / 3.12 上跑 ruff、包级 mypy、pytest、迁移检查和 CLI 导出。
 - 容器：`Dockerfile` 使用非 root 用户，数据库挂 `/data`；标签发布时构建 GHCR 镜像。
 - 截图：`scripts/capture_ui.py` 用 Playwright + 本机 Edge，不下载额外浏览器。
 
@@ -106,8 +106,10 @@ FastAPI + Jinja + SQLite + SQLAlchemy + Alembic + Pydantic + Typer，Python ≥3
 
 ![409 冲突](assets/shots/cue-sheet-conflict-409-1280.png)
 
+![设置页保存](assets/shots/cue-sheet-v0.1.3-settings-1280-saved.png)
+
 全部截图与说明见 `docs/UI-EVIDENCE.md`。
 
 ## 许可
 
-MIT。作者：Candice Urbanova · 邮箱 CandiceUrbanova@outlook.com。
+MIT。作者：罗之之 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 15071889700。
