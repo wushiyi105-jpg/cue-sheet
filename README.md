@@ -110,4 +110,4 @@ FastAPI + Jinja + SQLite + SQLAlchemy + Alembic + Pydantic + Typer，Python ≥3
 
 ## 许可
 
-MIT。作者：罗之之 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 15071889700。
+MIT。作者：Candice Urbanova · 邮箱 CandiceUrbanova@outlook.com。
