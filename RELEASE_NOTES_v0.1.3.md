@@ -13,7 +13,7 @@
 ## 验证
 
 - 本地：37/37、coverage 80%、ruff、mypy 23 源文件 0 问题、迁移空库 `0002` 与旧 `records` 库保留、CLI 导出 9 文件。
-- CI：推送后回写 master/tag run、job 与 JUnit 数；不以本地结果代替 CI。
+- CI：master run `46695315029` 两个 job 全 success（3.10 `142813552448`、3.12 `142813552930`）；下载 artifact 解析 37/37、0 失败，coverage 80%（line 1391/1666 = 83.49%，branch 260/392 = 66.33%）。tag CI 在打 tag 后回写。
 - 设置页 4 组检查全 true；桌面和手机保存后的设置文件与页面值一致；均无横向溢出。
 - 手机为 Playwright 390×844、DPR 2 视口模拟，不是真机。
 
