@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sqlite3
 from datetime import datetime, timezone
@@ -615,6 +616,56 @@ class SqlStore:
                 return None
             return {"id": row.id, "kind": row.kind, "status": row.status, "fields": row.fields,
                     "result": row.result, "created_at": _iso(row.created_at)}
+
+    # ---- AI 复核草稿 ----
+    def save_review(self, version_id: str, result: dict[str, Any]) -> str:
+        review_id = uuid4().hex[:12]
+        fields = {"source_version_id": version_id, "revision": 1}
+        with SessionLocal.begin() as db:
+            db.add(Record(id=review_id, kind="cue-review", status="draft",
+                          fields=fields, result=result))
+        return review_id
+
+    def get_review(self, review_id: str) -> dict[str, Any] | None:
+        with SessionLocal() as db:
+            row = db.get(Record, review_id)
+            if row is None or row.kind != "cue-review":
+                return None
+            return {"id": row.id, "kind": row.kind, "status": row.status,
+                    "fields": row.fields, "result": row.result,
+                    "created_at": _iso(row.created_at)}
+
+    def update_review(self, review_id: str, body: str, expected_revision: int, edited_at: str) -> int:
+        conn = _connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT fields, result FROM records WHERE id = ?", (review_id,)).fetchone()
+            if row is None:
+                conn.rollback()
+                raise DomainError("复核记录不存在")
+            fields = dict(json.loads(row["fields"]))
+            result = dict(json.loads(row["result"]))
+            current = int(fields.get("revision", 1))
+            if current != int(expected_revision):
+                conn.rollback()
+                raise RevisionConflict(current)
+            result.setdefault("memo", {})["body"] = body[:6000]
+            result["memo"]["edited_at"] = edited_at
+            result["revision"] = current + 1
+            fields["revision"] = current + 1
+            conn.execute(
+                "UPDATE records SET status='draft', fields=?, result=? WHERE id=?",
+                (json.dumps(fields, ensure_ascii=False),
+                 json.dumps(result, ensure_ascii=False), review_id),
+            )
+            conn.commit()
+            return current + 1
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
+        finally:
+            conn.close()
 
 
 store = SqlStore()

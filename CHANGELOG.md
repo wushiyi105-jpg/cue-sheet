@@ -1,5 +1,16 @@
 # 变更记录
 
+## 0.1.4 · 2026-12-02
+
+- 新增 AI 提示单复核台：以一条提示单版本为复核对象，模型只读版本摘要、提示条目、岗位分布和领域层校验问题，输出判断、解释和可编辑处置备忘录。
+- 规划工具：`version_context`（版本状态/岗位分布/指标）、`issues`（问题清单）、`cue_context`（单条提示与关联问题）、`lock_basis`（阻断问题与锁定前置条件）；最多 5 步，重复动作/工具失败/非法动作都会收口。
+- 判断口径：领域层校验出任何问题时风险下限为 high；引用只接受 `summary`、`metric:*`、`cue:<cue_no>.*`、`issue:<cue_no>:<code>`、`tool:<步号>`，解析不到的来源丢弃并标“来源未定位”。
+- 复核草稿复用旧 `records` 表存储；备忘录保存走 `expected_revision` 乐观锁，旧页面提交返回 409，本次输入保留并回填当前 revision。
+- 新增四提示词 `prompts/cue-sheet_{plan,judge,explain,generate}.md`；`ports/model_client.py` 增 `plan_trace/judge_trace/explain_trace/generate_memo`，`adapters/model_api.py` 复用既有 `_request` 走 OpenAI 兼容 JSON 通道。
+- 新增 `tests/test_review.py`：上下文计数与排除、问题运行工具链、干净版本 finish、Web 发起/保存/409 回填/再保存/Markdown 导出。
+- 新增本地测试桩 `scripts/local_openai_stub.py` 与证据脚本 `scripts/capture_review_v014.py`：Playwright 抓 6 张截图、复核 UI JSON、复核 Markdown 和桩轨迹。
+- 版本升到 `0.1.4`，`/health` 与页脚同步。
+
 ## 0.1.3 · 2026-12-02
 
 - 包级 mypy 修到 0 问题并加入 dev 依赖与 CI：`uv run mypy cue_sheet` 检查 23 个源文件。
