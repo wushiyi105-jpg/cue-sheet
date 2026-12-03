@@ -31,6 +31,7 @@
     <article class="card">
       <div class="cardhead"><h2>复核前确认</h2><span class="pill {{ 'ok' if ai.configured else 'warn' }}">{{ '模型已配置' if ai.configured else '模型未配置' }}</span></div>
       <p>本次会发送：版本 ID、演出与版本号、版本备注、岗位分布、提示条目字段、领域层校验问题和工具返回。</p>
+      <p>本次请求目的地：<code>{{ destination or ai.base_url or '未配置' }}</code> · 模型：<code>{{ ai.model or '未配置' }}</code></p>
       <p class="muted">不发送剧本原文、附件、模型 Key、设置和原始表单。模型供应商由你在模型设置里填写。</p>
       <form method="post" action="/app/shows/{{ view.show.id }}/versions/{{ view.version.id }}/review">
         <label class="checkline"><input type="checkbox" name="confirm_send" value="1" required> 我已核对发送范围，同意让模型读取这些业务字段</label>
