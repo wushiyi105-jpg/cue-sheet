@@ -10,6 +10,11 @@ from cue_sheet.app.review import build_context, run_review
 from cue_sheet.iface import web
 from cue_sheet.iface.settings_store import SettingsStore
 
+
+def _fp() -> str:
+    from cue_sheet.iface import web
+    return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -198,7 +203,7 @@ def test_review_page_save_conflict_and_markdown(tmp_path, monkeypatch):
 
     response = client.post(
         "/app/shows/show-mist-harbor/versions/ver-mist-v1/review",
-        data={"confirm_send": "1"},
+        data={"confirm_send": "1", "config_fingerprint": _fp()},
         follow_redirects=False,
     )
     assert response.status_code == 303

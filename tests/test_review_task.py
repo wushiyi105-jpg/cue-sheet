@@ -78,8 +78,7 @@ def test_failure_resumes_without_replaying_finished_tool(monkeypatch):
     assert state["status"] == "paused"
     assert executed == ["version_context"]
 
-    state["status"] = "running"
-    state["last_error"] = ""
+    state = review_task.resume_task(state)
     state = _drive(state, view, model)
     assert state["status"] == "done"
     assert executed == ["version_context", "issues", "cue_context", "lock_basis"]

@@ -39,6 +39,9 @@ SETTINGS_PATH = Path(os.getenv("CUE_SHEET_SETTINGS", str(ROOT / "data" / "settin
 SLUG = PRODUCT["slug"]
 settings_store = SettingsStore(SETTINGS_PATH, default_unit="条")
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
+TEMPLATES.env.globals["config_fingerprint"] = (
+    lambda: review_task.config_fingerprint(settings_store.ai_config() or {})
+)
 TEMPLATES.env.globals["p"] = PRODUCT
 
 
@@ -391,7 +394,7 @@ def review_consent(request: Request, show_id: str, version_id: str):
 
 
 @app.post("/app/shows/{show_id}/versions/{version_id}/review")
-def review_run(request: Request, show_id: str, version_id: str, confirm_send: str = Form("")):
+def review_run(request: Request, show_id: str, version_id: str, confirm_send: str = Form(""), config_fingerprint: str = Form("")):
     version = _version_or_404(version_id)
     if version["show_id"] != show_id:
         return _not_found(request, "版本不属于这个演出")
@@ -399,6 +402,8 @@ def review_run(request: Request, show_id: str, version_id: str, confirm_send: st
     if confirm_send != "1":
         return _review_view(request, view, None, error="请先勾选确认发送范围，再让模型复核。", status_code=400)
     config = settings_store.ai_config()
+    if config is None or config_fingerprint != review_task.config_fingerprint(config):
+        return PlainTextResponse("确认页已过期；请重新打开确认页后再发送。", status_code=409)
     if config is None:
         return _review_view(
             request, view, None,
@@ -413,7 +418,7 @@ def review_run(request: Request, show_id: str, version_id: str, confirm_send: st
         return RedirectResponse(f"/app/reviews/{state['review_id']}", status_code=303)
     state = _drive_task(state, view, config)
     if state["status"] == "done":
-        review_id = store.save_review(version_id, state["result"])
+        review_id = store.save_review(version_id, state["result"], f"review-{state['task_id']}")
         expected = int(state["version"])
         state["version"] = expected + 1
         state["review_id"] = review_id

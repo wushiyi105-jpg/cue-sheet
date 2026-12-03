@@ -618,8 +618,11 @@ class SqlStore:
                     "result": row.result, "created_at": _iso(row.created_at)}
 
     # ---- AI 复核草稿 ----
-    def save_review(self, version_id: str, result: dict[str, Any]) -> str:
-        review_id = uuid4().hex[:12]
+    def save_review(self, version_id: str, result: dict[str, Any], review_id: str = "") -> str:
+        review_id = review_id or uuid4().hex[:12]
+        with SessionLocal() as db:
+            if db.get(Record, review_id) is not None:
+                return review_id
         fields = {"source_version_id": version_id, "revision": 1}
         with SessionLocal.begin() as db:
             db.add(Record(id=review_id, kind="cue-review", status="draft",
