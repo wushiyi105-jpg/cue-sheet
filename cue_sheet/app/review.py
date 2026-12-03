@@ -389,7 +389,7 @@ def run_review(view: dict[str, Any], client: ModelClient, model_label: str = "")
         "summary": first["quick_summary"], "result": first,
     }]
     stop_reason = "step_limit"
-    for step_no in range(2, MAX_STEPS + 2):
+    for step_no in range(2, MAX_STEPS + 1):
         try:
             raw = client.plan_trace(context, history)
             decision = PlanDecision.model_validate(raw)
