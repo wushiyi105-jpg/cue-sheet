@@ -33,3 +33,8 @@
 
 - 真实用户试用、真实模型连接、弱网、手机键盘展开、真实剧场打印尺寸仍需实测。
 - 截图为 Chromium/Edge 渲染；Safari 与旧版安卓 WebView 未验证。
+
+## 真实路由截图（D5）
+
+- 截图不是离线模板渲染：同提交启动 uvicorn，SQLite 中创建真实暂停任务，Playwright 访问 `/app/review-tasks/{task_id}`。
+- 宽度：1280 / 768 / 390 / 360；证据 JSON 同时记录取消 POST、恢复 POST 与完成态页面检查。

@@ -8,7 +8,7 @@ PRODUCT: dict[str, Any] = {
     "scope": "local",
     "slug": "cue-sheet",
     "pkg": "cue_sheet",
-    "version": "0.1.7",
+    "version": "0.1.8",
     "cn": "演出提示单",
     "kicker": "舞台走台与岗位提示",
     "headline": "下一声灯，下一句台词，谁按。",
