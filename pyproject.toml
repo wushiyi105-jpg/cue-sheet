@@ -1,6 +1,6 @@
 [project]
 name = "cue-sheet"
-version = "0.1.8"
+version = "0.1.9"
 description = "学校演出与小剧场的提示单工作台：剧本版本、锁定的提示单、走台记录和岗位提示单。"
 readme = "README.md"
 requires-python = ">=3.10"

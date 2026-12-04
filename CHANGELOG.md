@@ -1,5 +1,11 @@
 # 变更记录
 
+## 0.1.9 · 2026-12-04
+
+- D3：新增真实持久化来源的 reconfirm 测试，从 seed 库读取 `show-mist-harbor` 的持久化版本并以 `updated_at` 生成页面 token，不再手工拼上下文字典。
+- 覆盖页面打开后配置由 B 改 C 时，提交 B 指纹返回 409、零模型请求、任务保持 `config_changed`；合法确认 B 后任务转 running，继续执行的模型目标确为 B。
+- `tests/test_reconfirm_real.py`：2 passed；全量 pytest、ruff、mypy 通过。
+
 ## 0.1.8 · 2026-12-03
 
 - D1 任务页暂停/失败表单改为提交 `/resume`，advance 在暂停态先做恢复状态转换，按钮不再静默无效。
